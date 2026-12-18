@@ -54,7 +54,7 @@ ENV DATABASE_URL="file:/app/db/custom.db"
 # تولید Prisma client
 # میرور داخلی برای دانلود موتور (در ایران binaries.prisma.sh گاهی SSL نمی‌دهد)
 ENV PRISMA_ENGINES_MIRROR=https://binaries.prisma.sh
-RUN npx prisma generate || (npx prisma generate --no-engine && npx prisma generate)
+RUN npx prisma generate
 
 # وابستگی‌های ترانزیتی Prisma CLI برای اجرای db push در image نهایی
 RUN mkdir -p /app/prisma-cli-deps/node_modules/@standard-schema && \
@@ -135,4 +135,4 @@ COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 COPY --from=builder /app/prisma-cli-deps/node_modules/ ./node_modules/
 
 USER nextjs
-CMD ["node", "./node_modules/prisma/build/index.js", "db", "push", "--accept-data-loss"]
+CMD ["node", "./node_modules/prisma/build/index.js", "db", "push"]

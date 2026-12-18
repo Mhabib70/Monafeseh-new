@@ -51,28 +51,32 @@
 ## 🚀 راه‌اندازی سریع
 
 ```bash
-# ۱) نصب وابستگی‌ها
-npm install            # یا: bun install
+# ۱) نصب وابستگی‌های قفل‌شده
+npm ci
 
 # ۲) متغیرهای محیطی
-cp .env.example .env   # مقادیر را تنظیم کنید (دیتابیس، NextAuth، درگاه پرداخت)
+cp .env.example .env
+# DATABASE_URL="file:./dev.db" و مقدار تصادفی NEXTAUTH_SECRET را تنظیم کنید.
 
-# ۳) آماده‌سازی دیتابیس
+# ۳) آماده‌سازی دیتابیس و بررسی‌ها
 npx prisma generate
 npx prisma db push
+npm run typecheck
+npm run lint
+npm run build
 
-# ۴) اجرای توسعه
-npm run dev            # http://localhost:3000
+# ۴) اجرای توسعه روی loopback
+npm run dev            # http://127.0.0.1:3000
 ```
 
 ## 🐳 استقرار با Docker
 
 سرویس Docker منافسه همراه سایر سرویس‌های ودا از ریشهٔ مخزن مدیریت می‌شود — جزئیات کامل در [DEPLOYMENT.md](DEPLOYMENT.md):
 
-- 🧪 **اجرای محلی:** `./debug.sh up-d` → منافسه روی `http://localhost:3423` (پورت میزبان با `MONAFASEH_PORT` در `.env.local` قابل تغییر است)
-- 🌐 **استقرار:** `MONAFASEH_NEXTAUTH_URL` و `MONAFASEH_SITE_URL` را در `.env.production` روی دامنهٔ نهایی تنظیم کنید؛ secret جدا با `MONAFASEH_NEXTAUTH_SECRET` (در غیر این صورت `JWT_SECRET` ودا). سپس `./deploy.sh deploy`
+- 🧪 **اجرای محلی Docker:** دستورهای `DEPLOYMENT.md` را دنبال کنید؛ سرویس روی `http://127.0.0.1:3423` منتشر می‌شود.
+- 🌐 **استقرار:** `NEXTAUTH_URL` و `SITE_URL` را روی دامنهٔ نهایی HTTPS تنظیم کنید و `NEXTAUTH_SECRET` تصادفی جدا بسازید. هیچ رمز ادمین پیش‌فرضی در image وجود ندارد.
 - 🔒 پورت داخلی `3000` و پورت میزبان `3423` فقط روی `127.0.0.1` منتشر می‌شود؛ reverse proxy دامنه باید به `127.0.0.1:3423` وصل شود
-- 💾 **نگه‌داری داده:** SQLite و آپلودها در volumeهای `monafaseh_monafaseh-db` و `monafaseh_monafaseh-uploads` ذخیره می‌شوند؛ `./debug.sh reset` آن‌ها را حذف نمی‌کند. ⚠️ پیش از حذف دستی volumeها backup بگیرید
+- 💾 **نگه‌داری داده:** SQLite و آپلودها در volumeهای پایدار ذخیره می‌شوند. پیش از حذف volumeها backup بگیرید.
 
 ## 📂 ساختار پروژه
 
@@ -115,6 +119,6 @@ npm run dev            # http://localhost:3000
 - 🧱 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · Zustand · NextAuth · Prisma + SQLite (26 models).
 - 🐳 Dockerized deployment alongside the Vodda stack — see [DEPLOYMENT.md](DEPLOYMENT.md) (host port `3423`, persistent DB/uploads volumes).
 
-**Quick start:** `npm install` → `cp .env.example .env` → `npx prisma generate && npx prisma db push` → `npm run dev` → http://localhost:3000
+**Quick start:** `npm ci` → configure `.env` → `npx prisma generate && npx prisma db push` → `npm run dev` → http://127.0.0.1:3000
 
 </div>

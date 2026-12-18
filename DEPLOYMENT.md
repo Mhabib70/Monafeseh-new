@@ -1,23 +1,52 @@
-# استقرار منافسه همراه ودا
+# استقرار Docker
 
-سرویس Docker منافسه از ریشهٔ مخزن و همراه سایر سرویس‌های ودا مدیریت می‌شود؛ Compose مستقل این پوشه حذف شده است.
+## پیش‌نیازها
 
-## اجرای محلی
+فایل `.env.production` را بر اساس `.env.example` بسازید و مقادیر زیر را تنظیم کنید:
 
-از ریشهٔ پروژه:
+- `DATABASE_URL="file:/app/db/custom.db"`
+- `NEXTAUTH_SECRET` تصادفی و طولانی
+- `NEXTAUTH_URL` و `SITE_URL` با آدرس عمومی HTTPS سایت
+- مقادیر `SAMAN_MERCHANT_ID` و `SAMAN_TERMINAL_ID` فقط در صورت فعال بودن پرداخت
+
+هیچ رمز ادمین پیش‌فرضی در image ساخته نمی‌شود. برای محیط محلی می‌توانید با `ADMIN_PASSWORD` و اجرای `node scripts/seed-admin.mjs` ادمین بسازید.
+
+## ساخت و اجرای محلی
 
 ```bash
-./debug.sh up-d
+docker build -t monafeseh-new .
+docker build --target migrator -t monafeseh-new-migrator .
+docker volume create monafeseh-db
+docker volume create monafeseh-uploads
+
+docker run --rm \
+  --env-file .env.production \
+  -v monafeseh-db:/app/db \
+  monafeseh-new-migrator
+
+docker run -d \
+  --name monafeseh-new \
+  --env-file .env.production \
+  -p 127.0.0.1:3423:3000 \
+  -v monafeseh-db:/app/db \
+  -v monafeseh-uploads:/app/public/uploads \
+  monafeseh-new
 ```
 
-منافِسه روی `http://localhost:3423` در دسترس است. لاگ همهٔ سرویس‌ها با `./debug.sh logs` دیده می‌شود. پورت میزبان را می‌توان با `MONAFASEH_PORT` در `.env.local` تغییر داد.
+بررسی سلامت:
 
-## استقرار
+```bash
+curl http://127.0.0.1:3423/api/health
+```
 
-مقادیر `MONAFASEH_NEXTAUTH_URL` و `MONAFASEH_SITE_URL` را در `.env.production` روی دامنهٔ نهایی تنظیم کنید. اگر برای منافسه secret جدا می‌خواهید، `MONAFASEH_NEXTAUTH_SECRET` را تنظیم کنید؛ در غیر این صورت از `JWT_SECRET` ودا استفاده می‌شود. سپس `./deploy.sh deploy` هر سه image برنامه را می‌سازد و در کنار ودا اجرا می‌کند.
+لاگ‌ها:
 
-پورت داخلی منافسه `3000` است و پورت میزبان به‌صورت پیش‌فرض `3423` است. در Compose استقرار، پورت فقط روی `127.0.0.1` منتشر می‌شود؛ reverse proxy دامنه باید به `127.0.0.1:3423` وصل شود.
+```bash
+docker logs -f monafeseh-new
+```
 
-## نگه‌داری داده
+## ملاحظات
 
-SQLite و فایل‌های آپلودی در volumeهای `monafaseh_monafaseh-db` و `monafaseh_monafaseh-uploads` ذخیره می‌شوند. `./debug.sh reset` آن‌ها را حذف نمی‌کند. حذف دستی volumeها دیتابیس و فایل‌های کاربران را از بین می‌برد؛ پیش از آن backup بگیرید.
+- پورت میزبان فقط روی `127.0.0.1` منتشر می‌شود؛ reverse proxy باید به همین آدرس وصل شود.
+- migration با `prisma db push` بدون `--accept-data-loss` اجرا می‌شود؛ تغییرات مخرب متوقف می‌شوند.
+- SQLite و فایل‌های آپلودی در volumeهای پایدار نگه‌داری می‌شوند. پیش از حذف volumeها backup بگیرید.

@@ -37,8 +37,7 @@ async function main() {
 
   console.log("✓ مشخصات ادمین تنظیم شد:");
   console.log("  نام کاربری:", ADMIN_USERNAME);
-  console.log("  رمز عبور:", ADMIN_PASSWORD);
-  console.log("  (ایمیل قبلی همچنان هم کار می‌کند:", target.email + ")");
+  console.log("  ایمیل:", target.email);
 }
 
 main()
