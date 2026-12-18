@@ -54,6 +54,18 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "پارامترها نامعتبر است" }, { status: 400 });
   }
 
+  const current = await db.settlement.findUnique({ where: { id } });
+  if (!current) {
+    return NextResponse.json({ ok: false, error: "درخواست تسویه پیدا نشد" }, { status: 404 });
+  }
+  const allowed =
+    status === current.status ||
+    (current.status === "pending" && ["approved", "rejected"].includes(status)) ||
+    (current.status === "approved" && ["paid", "rejected"].includes(status));
+  if (!allowed) {
+    return NextResponse.json({ ok: false, error: "تغییر وضعیت در این مرحله مجاز نیست" }, { status: 409 });
+  }
+
   const settlement = await db.settlement.update({
     where: { id },
     data: { status, processedBy: admin.id },

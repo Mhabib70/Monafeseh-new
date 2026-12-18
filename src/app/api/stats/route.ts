@@ -44,18 +44,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Stats fetch error:", error);
-
-    // Return fallback stats if database is empty
-    return NextResponse.json({
-      ok: true,
-      stats: {
-        totalUsers: 0,
-        activeSessions: 0,
-        totalRecitations: 0,
-        totalTahmeeds: 0,
-        totalLounges: 0,
-        onlineUsers: 0,
-      },
-    });
+    return NextResponse.json({ ok: false, error: "خطا در دریافت آمار" }, { status: 500 });
   }
 }

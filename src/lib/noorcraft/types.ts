@@ -118,12 +118,13 @@ export interface SessionCard {
   genderRestriction: string; // male | female | all
   startedAt: number;
   // --- شناسه جلسه Jitsi ---
-  jitsiRoom: string; // نام اتاق Jitsi
+  jitsiRoom?: string; // نام اتاق Jitsi
 }
 
 export interface SessionDetail extends SessionCard {
   description?: string;
   hostAvatarColor: string;
+  hostAvatarUrl?: string | null;
 }
 
 export interface ChatMessage {

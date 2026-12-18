@@ -114,7 +114,7 @@ export function AvatarUploader({
       >
         {value ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img
               src={value}
               alt={userName ?? "تصویر پروفایل"}

@@ -36,9 +36,9 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const amount = parseInt(String(body?.amount ?? ""), 10);
+  const amount = Number(body?.amount);
 
-  if (!amount || isNaN(amount)) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return NextResponse.json({ ok: false, error: "مبلغ نامعتبر است" }, { status: 400 });
   }
   if (amount < MIN_SETTLEMENT_AMOUNT) {
@@ -59,35 +59,40 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // موجودی قابل تسویه = مجموع درآمد - تسویه‌های تأییدشده/پرداخت‌شده - درخواست‌های در انتظار
-  const earnings = await db.creditTransaction.findMany({
-    where: { userId: user.id, type: "earning" },
-    select: { amount: true },
-  });
-  const totalEarning = earnings.reduce((s, t) => s + t.amount, 0);
-  const reserved = await db.settlement.aggregate({
-    where: { userId: user.id, status: { in: ["pending", "approved", "paid"] } },
-    _sum: { amount: true },
-  });
-  const available = totalEarning - (reserved._sum.amount ?? 0);
-
-  if (amount > available) {
-    return NextResponse.json(
-      { ok: false, error: `موجودی قابل تسویه شما ${available.toLocaleString("fa-IR")} تومان است` },
-      { status: 400 },
-    );
+  const bankDetails = {
+    iban: fresh.iban,
+    accountHolder: fresh.accountHolder,
+    bankName: fresh.bankName,
+  };
+  let settlement;
+  try {
+    settlement = await db.$transaction(async (tx) => {
+      const earnings = await tx.creditTransaction.findMany({
+        where: { userId: user.id, type: "earning" },
+        select: { amount: true },
+      });
+      const totalEarning = earnings.reduce((sum, transaction) => sum + transaction.amount, 0);
+      const reserved = await tx.settlement.aggregate({
+        where: { userId: user.id, status: { in: ["pending", "approved", "paid"] } },
+        _sum: { amount: true },
+      });
+      const available = totalEarning - (reserved._sum.amount ?? 0);
+      if (amount > available) throw new Error("INSUFFICIENT_SETTLEMENT_BALANCE");
+      return tx.settlement.create({
+        data: {
+          userId: user.id,
+          amount,
+          status: "pending",
+          ...bankDetails,
+        },
+      });
+    });
+  } catch (error) {
+    if ((error as Error).message === "INSUFFICIENT_SETTLEMENT_BALANCE") {
+      return NextResponse.json({ ok: false, error: "موجودی قابل تسویه کافی نیست" }, { status: 400 });
+    }
+    throw error;
   }
-
-  const settlement = await db.settlement.create({
-    data: {
-      userId: user.id,
-      amount,
-      status: "pending",
-      iban: fresh.iban,
-      accountHolder: fresh.accountHolder,
-      bankName: fresh.bankName,
-    },
-  });
 
   return NextResponse.json({
     ok: true,

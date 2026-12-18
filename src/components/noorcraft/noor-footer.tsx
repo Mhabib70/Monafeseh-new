@@ -12,7 +12,7 @@ const SOCIAL_LINKS = [
     label: "بله",
     href: `https://ble.ir/${CREATOR_ID}`,
     icon: (
-      /* eslint-disable-next-line @next/next/no-img-element */
+
       <img src="/images/social/bale.png" alt="بله" className="h-6 w-6" />
     ),
   },
@@ -20,7 +20,7 @@ const SOCIAL_LINKS = [
     label: "ایتا",
     href: `https://eitaa.com/${CREATOR_ID}`,
     icon: (
-      /* eslint-disable-next-line @next/next/no-img-element */
+
       <img src="/images/social/eitaa.png" alt="ایتا" className="h-6 w-6" />
     ),
   },
@@ -28,7 +28,7 @@ const SOCIAL_LINKS = [
     label: "روبیکا",
     href: `https://rubika.ir/${CREATOR_ID}`,
     icon: (
-      /* eslint-disable-next-line @next/next/no-img-element */
+
       <img src="/images/social/rubika.jpg" alt="روبیکا" className="h-6 w-6 rounded-lg" />
     ),
   },

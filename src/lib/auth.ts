@@ -2,9 +2,10 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { normalizeIdentifier } from "@/lib/auth-session";
 
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET || "monafaseh-secret-dev-key-random-auth",
+  secret: process.env.NEXTAUTH_SECRET,
   // Prisma adapter requires a PostgreSQL/MySQL database for full functionality,
   // but we can use credentials provider with SQLite
   providers: [
@@ -16,18 +17,10 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
-          console.log("[Auth] Missing credentials");
           return null;
         }
 
-        // نرمال‌سازی: حذف فاصله/نیم‌فاصله/علامت‌های نامرئی و تبدیل ارقام فارسی
-        const identifier = credentials.email
-          .trim()
-          .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
-          .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-          .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-
-        console.log("[Auth] Attempting login for:", identifier);
+        const identifier = normalizeIdentifier(credentials.email).toLowerCase();
 
         // ورود با ایمیل یا نام کاربری (شماره موبایل/تلگرام)
         let user = await db.user.findUnique({
@@ -45,7 +38,6 @@ export const authOptions: NextAuthOptions = {
         }
 
         if (!user || !user.passwordHash) {
-          console.log("[Auth] User not found or no password");
           return null;
         }
 
@@ -53,8 +45,6 @@ export const authOptions: NextAuthOptions = {
           credentials.password,
           user.passwordHash,
         );
-
-        console.log("[Auth] Password valid:", isValid);
 
         if (!isValid) {
           return null;

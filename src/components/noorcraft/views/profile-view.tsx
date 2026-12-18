@@ -413,7 +413,7 @@ export function ProfileView() {
               <div className="grid grid-cols-3 gap-[3px]">
                 {p.gallery.map((g) => (
                   <div key={g.url} className="group relative aspect-square">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={g.thumb}
                       alt=""
@@ -536,7 +536,7 @@ export function ProfileView() {
       {/* ── لایت‌باکس ── */}
       {lightbox && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-4" onClick={() => setLightbox(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src={lightbox} alt="" className="max-h-[85vh] max-w-full rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
           <button aria-label="بستن" className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white">
             <X className="h-5 w-5" />

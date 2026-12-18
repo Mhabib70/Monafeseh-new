@@ -148,7 +148,7 @@ export function SessionRoomView() {
     if (isHost && broadcastCompetitionRef.current) {
       broadcastCompetitionRef.current();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [
     isHost,
     snapParticipants,

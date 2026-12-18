@@ -308,7 +308,7 @@ function AdIcon({
 }) {
   if (ad.imageUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
+
       <img
         src={ad.imageUrl}
         alt={ad.title}

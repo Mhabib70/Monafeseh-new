@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
 
-// GET /api/health — health check endpoint برای Docker و monitoring
-// برمی‌گرداند: { ok: true, status: "healthy", timestamp }
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    status: "healthy",
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-  });
+  try {
+    await db.$queryRaw`SELECT 1`;
+    return NextResponse.json({
+      ok: true,
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+    });
+  } catch {
+    return NextResponse.json(
+      { ok: false, status: "unhealthy", timestamp: new Date().toISOString() },
+      { status: 503 },
+    );
+  }
 }

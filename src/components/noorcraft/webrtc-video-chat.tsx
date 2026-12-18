@@ -786,7 +786,7 @@ export function WebRTCVideoChat({
       cleanup();
       clearSessionParticipants();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // Attach local stream to video element when both are ready

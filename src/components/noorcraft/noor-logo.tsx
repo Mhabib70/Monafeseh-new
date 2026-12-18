@@ -18,7 +18,7 @@ export function NoorLogo({ size = 56, withText = false, className }: NoorLogoPro
         style={{ width: size, height: size }}
         className="relative grid place-items-center"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img
           src="/logo.png"
           alt="منافسه"

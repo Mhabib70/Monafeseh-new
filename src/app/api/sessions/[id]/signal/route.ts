@@ -42,6 +42,7 @@ export async function GET(
     const session = await db.recitationSession.findUnique({
       where: { id },
       select: {
+        hostId: true,
         signalOffer: true,
         signalAnswer: true,
         signalIceCandidates: true,
@@ -52,6 +53,13 @@ export async function GET(
 
     if (!session) {
       return NextResponse.json({ ok: false, error: "جلسه پیدا نشد" }, { status: 404 });
+    }
+    const membership = await db.sessionParticipant.findUnique({
+      where: { sessionId_userId: { sessionId: id, userId: user.id } },
+      select: { id: true },
+    });
+    if (!membership && session.hostId !== user.id && user.role !== "admin") {
+      return NextResponse.json({ ok: false, error: "دسترسی به سیگنالینگ این جلسه ندارید" }, { status: 403 });
     }
 
     return NextResponse.json({
@@ -88,12 +96,26 @@ export async function POST(
     if (!session) {
       return NextResponse.json({ ok: false, error: "جلسه پیدا نشد" }, { status: 404 });
     }
+    const membership = await db.sessionParticipant.findUnique({
+      where: { sessionId_userId: { sessionId: id, userId: user.id } },
+      select: { id: true },
+    });
+    if (!membership && session.hostId !== user.id && user.role !== "admin") {
+      return NextResponse.json({ ok: false, error: "دسترسی به سیگنالینگ این جلسه ندارید" }, { status: 403 });
+    }
 
     const body = await request.json();
     const { type, connId = "default", sdp, candidates } = body;
 
     if (!type) {
       return NextResponse.json({ ok: false, error: "type الزامی است" }, { status: 400 });
+    }
+    if (
+      (type === "clear" || type === "host-candidates" || type === "offer") &&
+      session.hostId !== user.id &&
+      user.role !== "admin"
+    ) {
+      return NextResponse.json({ ok: false, error: "فقط میزبان می‌تواند این سیگنال را ثبت کند" }, { status: 403 });
     }
 
     // پاک‌سازی کامل سیگنالینگ (مثلاً هنگام خروج میزبان)

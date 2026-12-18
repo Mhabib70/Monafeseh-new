@@ -118,7 +118,7 @@ export function NoorAvatar({
     >
       <div className="grid h-full w-full place-items-center overflow-hidden rounded-[inherit]">
         {effectiveAvatarUrl && !imgError ? (
-          // eslint-disable-next-line @next/next/no-img-element
+
           <img
             src={effectiveAvatarUrl}
             alt={name}

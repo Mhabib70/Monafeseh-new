@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useNoorStore } from "@/store/noor-store";
 import { useToast } from "@/hooks/use-toast";
 import type { SessionDetail } from "@/lib/noorcraft/types";
+import { MOCK_SESSIONS } from "@/data/mock-sessions";
 import { NoorAvatar } from "../noor-avatar";
 
 export function SessionsView() {
@@ -41,98 +42,7 @@ export function SessionsView() {
     return () => clearInterval(interval);
   }, []);
 
-  const defaultMockSessions: SessionDetail[] = [
-    {
-      id: "mock-yusuf",
-      title: "محفل سوره یوسف",
-      host: "محمد طاهری",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "شهریار پرهیزکار",
-      surah: "یوسف",
-      capacity: 20,
-      participants: 14,
-      status: "live",
-      jitsiRoom: "monafaseh-yusuf",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-fajr",
-      title: "تلاوت مجلسی فجر",
-      host: "امیرحسین نوری",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "عبدالباسط محمد عبدالصمد",
-      surah: "فجر",
-      capacity: 15,
-      participants: 9,
-      status: "live",
-      jitsiRoom: "monafaseh-fajr",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-juz30",
-      title: "حلقه جزء سی‌ام",
-      host: "رضا مرادی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "محمد صدیق منشاوی",
-      surah: "نبأ",
-      capacity: 10,
-      participants: 8,
-      status: "live",
-      jitsiRoom: "monafaseh-juz30",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-rahman",
-      title: "محفل انس با سوره رحمن",
-      host: "استاد کریمی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "مصطفی اسماعیل",
-      surah: "الرحمن",
-      capacity: 25,
-      participants: 18,
-      status: "live",
-      jitsiRoom: "monafaseh-rahman",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-maryam",
-      title: "تلاوت سوزناک سوره مریم",
-      host: "سید علی موسوی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "راغب مصطفی غلوش",
-      surah: "مریم",
-      capacity: 20,
-      participants: 12,
-      status: "live",
-      jitsiRoom: "monafaseh-maryam",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-waqiah",
-      title: "ختم و تدبر سوره واقعه",
-      host: "حسین ابراهیمی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "سعد الغامدی",
-      surah: "واقعه",
-      capacity: 12,
-      participants: 11,
-      status: "live",
-      jitsiRoom: "monafaseh-waqiah",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  const defaultMockSessions: SessionDetail[] = MOCK_SESSIONS;
 
   const allSessions = sessions.length > 0 ? sessions : defaultMockSessions;
 
@@ -147,7 +57,7 @@ export function SessionsView() {
       const q = search.trim().toLowerCase();
       const match =
         s.title.toLowerCase().includes(q) ||
-        s.host.toLowerCase().includes(q) ||
+        s.hostName.toLowerCase().includes(q) ||
         s.surah.toLowerCase().includes(q) ||
         s.favoriteReciter.toLowerCase().includes(q);
       if (!match) return false;
@@ -290,7 +200,7 @@ export function SessionsView() {
           className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-light-primary via-light-primary-container to-turquoise-glow dark:from-emerald-950 dark:via-emerald-900 dark:to-emerald-950 text-light-on-primary p-6 lg:p-8 flex flex-col md:flex-row items-stretch gap-6 shadow-xl"
         >
           <div className="pointer-events-none absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-turquoise-soft/15 blur-3xl" aria-hidden="true" />
-          
+
           <div className="relative w-full md:w-64 h-48 md:h-auto shrink-0 rounded-2xl bg-white/10 dark:bg-black/20 border border-white/20 p-4 flex flex-col items-center justify-center text-center gap-2">
             <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold flex items-center gap-1.5 leading-none shadow-xs">
               <span className="material-symbols-outlined text-[14px]">podcasts</span>
@@ -310,7 +220,7 @@ export function SessionsView() {
               </span>
               <div className="flex items-center gap-2 text-white/90 text-xs">
                 <span className="w-2 h-2 rounded-full bg-turquoise-soft animate-ping" />
-                <span className="tabular-nums">+{featuredSession.participants} قاری حاضر</span>
+                <span className="tabular-nums">+{featuredSession.attendees} قاری حاضر</span>
               </div>
             </div>
 
@@ -319,7 +229,7 @@ export function SessionsView() {
                 {featuredSession.title}
               </h2>
               <p className="text-xs lg:text-sm text-white/85">
-                میزبان: {featuredSession.host} · سبک تقلیدی: {featuredSession.favoriteReciter}
+                میزبان: {featuredSession.hostName} · سبک تقلیدی: {featuredSession.favoriteReciter}
               </p>
             </div>
 
@@ -387,7 +297,7 @@ export function SessionsView() {
                       {s.title}
                     </h3>
                     <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                      میزبان: {s.host}
+                      میزبان: {s.hostName}
                     </p>
                   </div>
                 </div>
@@ -405,7 +315,7 @@ export function SessionsView() {
                     حاضرین
                   </span>
                   <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {s.participants} از {s.capacity}
+                    {s.attendees} از {s.capacity}
                   </span>
                 </div>
                 <div className="flex flex-col border-x border-turquoise-glow/20 dark:border-dark-outline-variant/30">

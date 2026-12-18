@@ -1,30 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone", // برای Docker — تصویر سبک‌تر
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  output: "standalone",
   reactStrictMode: false,
-  // Allow embedding Jitsi Meet iframe and loading its resources
+  poweredByHeader: false,
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: [
-          {
-            key: "X-Frame-Options",
-            value: "ALLOWALL",
-          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
     ];
-  },
-  // Ensure env vars are available
-  env: {
-    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "monafaseh-secret-dev-key-random-auth",
-    NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-    DATABASE_URL: process.env.DATABASE_URL || "file:./prisma/dev.db",
   },
 };
 

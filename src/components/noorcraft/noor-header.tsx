@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Sparkles, Shield, Flame } from "lucide-react";
 import { NoorLogo } from "./noor-logo";
@@ -14,6 +15,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 // ── زنگ ادمین: آزمون‌های احراز منتظر داوری (وعده ۷۲ ساعته) ──
 function AdminBell() {
+  const router = useRouter();
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
@@ -34,7 +36,7 @@ function AdminBell() {
   if (pending === 0) return null;
   return (
     <button
-      onClick={() => { window.location.href = "/admin"; }}
+      onClick={() => router.push("/admin")}
       className="relative flex items-center gap-1.5 rounded-full bg-noor-coral/20 px-3 py-1.5 text-xs font-bold text-noor-coral transition hover:bg-noor-coral/30"
       title={`${pending.toLocaleString("fa-IR")} آزمون احراز در انتظار داوری شماست`}
     >

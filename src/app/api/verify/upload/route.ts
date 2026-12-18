@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import { randomUUID } from "crypto";
 
 // ============================================================
 // POST /api/verify/upload — آپلود تلاوت آزمونی احراز قاری
@@ -10,7 +11,16 @@ import path from "path";
 // ============================================================
 
 const MAX_SIZE = 20 * 1024 * 1024;
-const ALLOWED = [".webm", ".ogg", ".mp3", ".m4a", ".aac", ".wav", ".mp4", ".mov"];
+const EXT_BY_TYPE: Record<string, string> = {
+  "audio/webm": ".webm",
+  "audio/ogg": ".ogg",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/aac": ".aac",
+  "audio/wav": ".wav",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,20 +34,22 @@ export async function POST(request: NextRequest) {
     if (!(file instanceof File)) {
       return NextResponse.json({ ok: false, error: "فایلی ارسال نشده است" }, { status: 400 });
     }
-    if (file.size > MAX_SIZE) {
+    if (file.size === 0 || file.size > MAX_SIZE) {
       return NextResponse.json(
         { ok: false, error: "حجم فایل نباید بیشتر از ۲۰ مگابایت باشد" },
         { status: 400 },
       );
     }
 
-    const ext = path.extname(file.name).toLowerCase();
-    const safeExt = ALLOWED.includes(ext) ? ext : ".webm";
+    const safeExt = EXT_BY_TYPE[file.type];
+    if (!safeExt) {
+      return NextResponse.json({ ok: false, error: "فرمت فایل مجاز نیست" }, { status: 400 });
+    }
 
     const bytes = Buffer.from(await file.arrayBuffer());
     const dir = path.join(process.cwd(), "public", "uploads", "verify");
     await mkdir(dir, { recursive: true });
-    const filename = `audition-${user.id.slice(-6)}-${Date.now()}${safeExt}`;
+    const filename = `audition-${user.id}-${randomUUID()}${safeExt}`;
     await writeFile(path.join(dir, filename), bytes);
 
     return NextResponse.json({

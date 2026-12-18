@@ -1,34 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-
-// Generate a simple token
-function generateToken(userId: string): string {
-  const payload = `${userId}.${Date.now()}.${Math.random().toString(36).slice(2)}`;
-  return Buffer.from(payload).toString("base64");
-}
-
-// ============================================================
-// نرمال‌سازی نام کاربری/ایمیل ورودی
-// کیبورد موبایل اغلب فاصله انتهایی، نیم‌فاصله (ZWNJ)، علامت‌های
-// RTL یا ارقام فارسی/عربی اضافه می‌کند — همه پاک می‌شوند.
-// ============================================================
-function normalizeIdentifier(raw: string): string {
-  return raw
-    .trim()
-    // نیم‌فاصله و کاراکترهای نامرئی جهت متن
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
-    // ارقام فارسی → لاتین
-    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-    // ارقام عربی → لاتین
-    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-}
+import {
+  createAuthSession,
+  normalizeIdentifier,
+  setAuthSessionCookie,
+} from "@/lib/auth-session";
 
 // POST /api/auth/login
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const identifier = normalizeIdentifier(String(body?.email ?? ""));
+    const identifier = normalizeIdentifier(String(body?.email ?? "")).toLowerCase();
     const password = String(body?.password ?? "");
 
     if (!identifier || !password) {
@@ -37,8 +20,6 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-
-    console.log("[Auth] Login attempt for:", identifier);
 
     // ورود با ایمیل یا نام کاربری (شماره موبایل/تلگرام)
     let user = await db.user.findUnique({
@@ -74,17 +55,7 @@ export async function POST(request: NextRequest) {
       data: { lastVisit: new Date() },
     });
 
-    // Generate token
-    const token = generateToken(user.id);
-
-    // Store session in database
-    await db.session.create({
-      data: {
-        sessionToken: token,
-        userId: user.id,
-        expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
-    });
+    const token = await createAuthSession(user.id);
 
     // Get badges
     const badges = await db.userBadge.findMany({
@@ -137,15 +108,7 @@ export async function POST(request: NextRequest) {
       user: fullUser,
     });
 
-    response.cookies.set("monafaseh-token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
-
-    console.log("[Auth] Login successful for:", user.fullName);
+    setAuthSessionCookie(response, request, token);
     return response;
   } catch (error) {
     console.error("[Auth] Login error:", error);

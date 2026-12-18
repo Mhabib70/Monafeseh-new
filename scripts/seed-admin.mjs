@@ -39,7 +39,7 @@ if (!ADMIN_PASSWORD) {
         favoriteReciter: "عبدالباسط",
       },
     });
-    console.log("✓ admin ایجاد شد:", ADMIN_EMAIL, "رمز:", ADMIN_PASSWORD);
+    console.log("✓ admin ایجاد شد:", ADMIN_EMAIL);
   }
 
   if ((await db.ad.count()) === 0) {
