@@ -43,22 +43,6 @@ async function main() {
   const { writeFileSync } = await import("fs");
   writeFileSync("/tmp/test-banner.png", testImage);
 
-  // Now try the upload API using fetch
-  const FormData = (await import("form-data")).default;
-  const form = new FormData();
-  form.append("banner", testImage, {
-    filename: "test.png",
-    contentType: "image/png",
-  });
-  form.append("cropX", "0");
-  form.append("cropY", "0");
-  form.append("cropW", "1");
-  form.append("cropH", "1");
-  form.append("targetWidth", "728");
-  form.append("targetHeight", "90");
-
-  // We can't easily call localhost from node without http module
-  // Let's just verify sharp can do the operation
   console.log("\n=== Testing sharp pipeline directly ===");
   try {
     const result = await sharp(testImage)

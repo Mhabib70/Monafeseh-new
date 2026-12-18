@@ -30,13 +30,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "فقط استاد جلسه می‌تواند آن را تکمیل کند" }, { status: 403 });
   }
 
-  await db.$transaction(async (tx) => {
-    await tx.masterBooking.update({
-      where: { id: booking.id },
+  const result = await db.$transaction(async (tx) => {
+    const claimed = await tx.masterBooking.updateMany({
+      where: { id: booking.id, status: "active" },
       data: { status: "completed" },
     });
+    if (claimed.count === 0) return { completed: false };
 
-    // درآمد استاد (تومان) — ثبت به‌صورت تراکنش earning
     const previous = await tx.creditTransaction.findMany({
       where: { userId: booking.masterId, type: "earning" },
       select: { amount: true },
@@ -54,7 +54,11 @@ export async function POST(request: NextRequest) {
         bookingId: booking.id,
       },
     });
+    return { completed: true };
   });
+  if (!result.completed) {
+    return NextResponse.json({ ok: false, error: "این رزرو قبلاً نهایی شده است" }, { status: 400 });
+  }
 
   return NextResponse.json({
     ok: true,

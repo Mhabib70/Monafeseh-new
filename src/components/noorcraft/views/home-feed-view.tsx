@@ -350,7 +350,7 @@ export function HomeFeedView() {
                   className="flex w-full items-start gap-4 rounded-3xl bg-card p-4 text-right shadow-sm transition hover:shadow-md"
                 >
                   {p.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+
                     <img src={p.imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
                   ) : (
                     <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-noor-sky/10 text-3xl">📖</span>

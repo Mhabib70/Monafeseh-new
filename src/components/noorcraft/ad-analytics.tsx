@@ -138,7 +138,7 @@ export function AdAnalytics() {
 
   useEffect(() => {
     fetchAnalytics(days);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [days]);
 
   // === Auto-optimize (dry run) ===

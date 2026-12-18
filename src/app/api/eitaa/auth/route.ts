@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateEitaaInitData } from "@/lib/eitaa/validate";
-
-// ============================================================
-// POST /api/eitaa/auth — ورود یکپارچه با حساب ایتا
-// کلاینت initData را از SDK می‌گیرد و می‌فرستد؛ سرور امضای hash
-// را با توکن برنامه بررسی می‌کند و اگر کاربر به حساب منافسه متصل
-// بود، نشست می‌سازد. در غیر این صورت کلاینت اتصال حساب را پیش می‌برد.
-// ============================================================
-
-function generateToken(userId: string): string {
-  const payload = `${userId}.${Date.now()}.${Math.random().toString(36).slice(2)}`;
-  return Buffer.from(payload).toString("base64");
-}
+import {
+  createAuthSession,
+  setAuthSessionCookie,
+} from "@/lib/auth-session";
 
 export async function POST(request: NextRequest) {
   try {
@@ -59,14 +51,7 @@ export async function POST(request: NextRequest) {
       where: { id: dbUser.id },
       data: { lastVisit: new Date() },
     });
-    const token = generateToken(dbUser.id);
-    await db.session.create({
-      data: {
-        sessionToken: token,
-        userId: dbUser.id,
-        expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
-    });
+    const token = await createAuthSession(dbUser.id);
 
     const badges = await db.userBadge.findMany({
       where: { userId: dbUser.id },
@@ -118,13 +103,7 @@ export async function POST(request: NextRequest) {
       linked: true,
       user: fullUser,
     });
-    response.cookies.set("monafaseh-token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    setAuthSessionCookie(response, request, token);
     return response;
   } catch (error) {
     console.error("[Eitaa] auth error:", error);

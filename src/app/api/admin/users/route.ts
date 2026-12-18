@@ -57,6 +57,14 @@ export async function PUT(request: NextRequest) {
 
   try {
     const { userId, action, points } = await request.json();
+    if (!userId) return NextResponse.json({ ok: false, error: "شناسه کاربر الزامی است" }, { status: 400 });
+    if (action === "remove-admin" && userId === admin.id) {
+      return NextResponse.json({ ok: false, error: "نمی‌توانید دسترسی ادمین خود را حذف کنید" }, { status: 400 });
+    }
+    if (["add-points", "remove-points"].includes(action) &&
+        (!Number.isSafeInteger(points) || points < 1 || points > 100000)) {
+      return NextResponse.json({ ok: false, error: "مقدار امتیاز نامعتبر است" }, { status: 400 });
+    }
     let data: any = {};
 
     switch (action) {
@@ -67,6 +75,12 @@ export async function PUT(request: NextRequest) {
       default: return NextResponse.json({ ok: false, error: "عملیات نامعتبر" }, { status: 400 });
     }
 
+    if (action === "remove-points") {
+      const target = await db.user.findUnique({ where: { id: userId }, select: { noorPoints: true } });
+      if (!target || target.noorPoints < points) {
+        return NextResponse.json({ ok: false, error: "امتیاز کاربر کافی نیست" }, { status: 400 });
+      }
+    }
     await db.user.update({ where: { id: userId }, data });
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -84,6 +98,14 @@ export async function DELETE(request: NextRequest) {
   try {
     const userId = new URL(request.url).searchParams.get("userId");
     if (!userId) return NextResponse.json({ ok: false, error: "شناسه الزامی" }, { status: 400 });
+    if (userId === admin.id) {
+      return NextResponse.json({ ok: false, error: "نمی‌توانید حساب خود را حذف کنید" }, { status: 400 });
+    }
+    const target = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (!target) return NextResponse.json({ ok: false, error: "کاربر پیدا نشد" }, { status: 404 });
+    if (target.role === "admin" && await db.user.count({ where: { role: "admin" } }) <= 1) {
+      return NextResponse.json({ ok: false, error: "نمی‌توانید آخرین ادمین را حذف کنید" }, { status: 400 });
+    }
 
     await db.user.delete({ where: { id: userId } });
     return NextResponse.json({ ok: true });

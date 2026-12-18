@@ -11,15 +11,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { id, type } = body;
 
-    if (!id || !type) {
+    if (typeof id !== "string" || !["click", "impression"].includes(type)) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
 
     const ad = await db.ad.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, active: true },
     });
-    if (!ad) {
+    if (!ad || !ad.active) {
       return NextResponse.json({ ok: false }, { status: 404 });
     }
 

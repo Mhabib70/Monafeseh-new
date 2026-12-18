@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate size
-    if (file.size > MAX_INPUT_SIZE) {
+    if (file.size === 0 || file.size > MAX_INPUT_SIZE) {
       return NextResponse.json(
         { ok: false, error: "حجم فایل نباید بیشتر از ۵ مگابایت باشد" },
         { status: 400 },
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     const inputBuffer = Buffer.from(bytes);
 
     // Get original image metadata
-    const metadata = await sharp(inputBuffer).metadata();
+    const metadata = await sharp(inputBuffer, { limitInputPixels: 25_000_000 }).metadata();
     const origWidth = metadata.width || 1;
     const origHeight = metadata.height || 1;
 
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     const filepath = join(uploadDir, filename);
 
     // Process: crop → resize → WebP compression
-    await sharp(inputBuffer)
+    await sharp(inputBuffer, { limitInputPixels: 25_000_000 })
       .extract({ left: absX, top: absY, width: absW, height: absH })
       .resize(targetWidth, targetHeight, {
         fit: "cover",
@@ -134,11 +134,8 @@ export async function POST(request: NextRequest) {
       originalSize: file.size,
       compressionRatio: file.size > 0 ? Math.round((1 - stats.size / file.size) * 100) : 0,
     });
-  } catch (err: any) {
-    console.error("Ad banner upload error:", err);
-    return NextResponse.json(
-      { ok: false, error: `خطا در پردازش تصویر: ${err.message || "نامشخص"}` },
-      { status: 500 },
-    );
+  } catch (error) {
+    console.error("Ad banner upload error:", error);
+    return NextResponse.json({ ok: false, error: "خطا در پردازش تصویر" }, { status: 500 });
   }
 }

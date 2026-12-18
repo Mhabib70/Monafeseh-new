@@ -6,6 +6,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_001",
     title: "محفل ترتیل آیات نور",
+    hostId: "mock-host",
     hostName: "حاج محمود رضایی",
     hostGender: "male",
     genderRestriction: "male",
@@ -26,6 +27,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_002",
     title: "سحرگاهان بحر سبعه",
+    hostId: "mock-host",
     hostName: "قاریه فاطمه حسینی",
     hostGender: "female",
     genderRestriction: "female",
@@ -46,6 +48,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_003",
     title: "مجلس عبدالباسط ویژه",
+    hostId: "mock-host",
     hostName: "استاد علی کاظمی",
     hostGender: "male",
     genderRestriction: "male",
@@ -66,6 +69,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_004",
     title: "حلقه ذکر یس و طه",
+    hostId: "mock-host",
     hostName: "حاج محمد امینی",
     hostGender: "male",
     genderRestriction: "male",
@@ -86,6 +90,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_005",
     title: "تفسیر کوتاه فجر",
+    hostId: "mock-host",
     hostName: "حجت‌الاسلام رحیمی",
     hostGender: "male",
     genderRestriction: "male",
@@ -106,6 +111,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_006",
     title: "تلاوت شب‌زنده‌داران",
+    hostId: "mock-host",
     hostName: "قاریه زهرا موسوی",
     hostGender: "female",
     genderRestriction: "female",
@@ -126,6 +132,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_007",
     title: "تمرین تجوید مبتدی",
+    hostId: "mock-host",
     hostName: "استاد رضایی",
     hostGender: "male",
     genderRestriction: "male",
@@ -146,6 +153,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
   {
     id: "s_008",
     title: "محفل خصوصی خانوادگی",
+    hostId: "mock-host",
     hostName: "خانم صادقی",
     hostGender: "female",
     genderRestriction: "female",

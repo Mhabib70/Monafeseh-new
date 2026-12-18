@@ -39,7 +39,7 @@ const registerSchema = z.object({
     .min(3, "نام و نام خانوادگی حداقل ۳ نویسه باشد")
     .max(60, "نام بسیار طولانی است"),
   age: z
-    .number({ invalid_type_error: "سن را به عدد وارد کنید" })
+    .number({ error: "سن را به عدد وارد کنید" })
     .int("سن باید عدد صحیح باشد")
     .min(8, "حداقل سن ۸ سال است")
     .max(99, "حداکثر سن ۹۹ سال است"),
@@ -51,18 +51,18 @@ const registerSchema = z.object({
     .min(1, "شماره تماس الزامی است")
     .regex(phoneRegex, "شماره تماس معتبر نیست (مثال: 09123456789)"),
   email: z.string().email("ایمیل معتبر نیست"),
-  password: z.string().optional().default(""),
+  password: z.string().max(128, "رمز عبور بسیار طولانی است"),
   telegramId: z.string().optional(),
   education: z.string().optional(),
   bio: z.string().max(280, "معرفی بسیار طولانی است").optional(),
   referredBy: z.string().optional(),
-  recitationType: z.string().min(1, "نوع تلاوت را انتخاب کنید"),
-  reciterNationality: z.string().min(1, "ملیت قاری را انتخاب کنید"),
+  recitationType: z.enum(["تحقیق", "ترتیل"], { error: "نوع تلاوت را انتخاب کنید" }),
+  reciterNationality: z.enum(["iranian", "foreign"], { error: "ملیت قاری را انتخاب کنید" }),
   favoriteReciter: z.string().min(1, "قاری مورد اقتدا را انتخاب کنید"),
   recitationSkills: z
     .array(z.string())
     .min(1, "حداقل یک مهارت تلاوت انتخاب کنید"),
-  interests: z.array(z.string()).default([]),
+  interests: z.array(z.string()),
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;
@@ -180,8 +180,8 @@ export function AuthView() {
       education: user?.education ?? "",
       bio: user?.bio ?? "",
       referredBy: user?.referredBy ?? "",
-      recitationType: user?.recitationType ?? "",
-      reciterNationality: user?.reciterNationality ?? "",
+      recitationType: user?.recitationType,
+      reciterNationality: user?.reciterNationality,
       favoriteReciter: user?.favoriteReciter ?? "",
       recitationSkills: user?.recitationSkills ?? [],
       interests: user?.interests ?? [],
@@ -200,6 +200,7 @@ export function AuthView() {
 
   const liveCompletion = calculateProfileCompletion({
     ...watchedValues,
+    gender: watchedValues.gender as "male" | "female" | null | undefined,
     avatarUrl,
   });
 
@@ -220,13 +221,13 @@ export function AuthView() {
   }
 
   function onRecitationTypeChange(value: string) {
-    registerForm.setValue("recitationType", value, { shouldValidate: true });
-    registerForm.setValue("reciterNationality", "");
+    registerForm.setValue("recitationType", value as RecitationType, { shouldValidate: true });
+    registerForm.setValue("reciterNationality", "" as ReciterNationality);
     registerForm.setValue("favoriteReciter", "");
   }
 
   function onNationalityChange(value: string) {
-    registerForm.setValue("reciterNationality", value, { shouldValidate: true });
+    registerForm.setValue("reciterNationality", value as ReciterNationality, { shouldValidate: true });
     registerForm.setValue("favoriteReciter", "");
   }
 
@@ -242,10 +243,10 @@ export function AuthView() {
       const err = registerForm.formState.errors[f];
       const val = registerForm.getValues(f);
       if (f === "password" && !isEditMode) {
-        if (!val || String(val).length < 6) {
+        if (!val || String(val).length < 8) {
           registerForm.setError("password", {
             type: "manual",
-            message: "رمز عبور حداقل ۶ نویسه باشد",
+            message: "رمز عبور حداقل ۸ نویسه باشد",
           });
           valid = false;
           continue;
@@ -316,10 +317,10 @@ export function AuthView() {
       return;
     }
 
-    if (!values.password || values.password.length < 6) {
+    if (!values.password || values.password.length < 8) {
       registerForm.setError("password", {
         type: "manual",
-        message: "رمز عبور حداقل ۶ نویسه باشد",
+        message: "رمز عبور حداقل ۸ نویسه باشد",
       });
       setStep(2);
       return;

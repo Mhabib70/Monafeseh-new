@@ -824,7 +824,7 @@ function BlogTab() {
             <div className="space-y-2">
               {imageUrl && (
                 <div className="relative overflow-hidden rounded-xl">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={imageUrl} alt="پیش‌نمایش" className="h-32 w-full object-cover" />
                   <button
                     onClick={() => setImageUrl("")}
@@ -1886,7 +1886,7 @@ function AdFormModal({
             {/* If image already uploaded — show preview */}
             {form.imageUrl ? (
               <div className="relative overflow-hidden rounded-xl border-2 border-noor-sky/40 bg-muted/10">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={form.imageUrl}
                   alt="بنر تبلیغ"

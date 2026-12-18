@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/get-current-user";
 import { db } from "@/lib/db";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import { randomUUID } from "crypto";
 
 // ============================================================
 // POST /api/lounges/[id]/voice — آپلود پیام صوتی تالار
@@ -11,7 +12,13 @@ import path from "path";
 // ============================================================
 
 const MAX_SIZE = 3 * 1024 * 1024;
-const ALLOWED = [".webm", ".ogg", ".mp3", ".m4a", ".aac"];
+const EXT_BY_TYPE: Record<string, string> = {
+  "audio/webm": ".webm",
+  "audio/ogg": ".ogg",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/aac": ".aac",
+};
 
 export async function POST(
   request: NextRequest,
@@ -40,21 +47,22 @@ export async function POST(
     if (!(audio instanceof File)) {
       return NextResponse.json({ ok: false, error: "فایل صوتی ارسال نشده است" }, { status: 400 });
     }
-    if (audio.size > MAX_SIZE) {
+    if (audio.size === 0 || audio.size > MAX_SIZE) {
       return NextResponse.json(
         { ok: false, error: "حجم پیام صوتی نباید بیشتر از ۳ مگابایت باشد" },
         { status: 400 },
       );
     }
 
-    const ext = ALLOWED.includes(path.extname(audio.name).toLowerCase())
-      ? path.extname(audio.name).toLowerCase()
-      : ".webm";
+    const ext = EXT_BY_TYPE[audio.type];
+    if (!ext) {
+      return NextResponse.json({ ok: false, error: "فرمت پیام صوتی مجاز نیست" }, { status: 400 });
+    }
 
     const bytes = Buffer.from(await audio.arrayBuffer());
     const dir = path.join(process.cwd(), "public", "uploads", "voice");
     await mkdir(dir, { recursive: true });
-    const filename = `voice-${user.id.slice(-6)}-${Date.now()}${ext}`;
+    const filename = `voice-${randomUUID()}${ext}`;
     await writeFile(path.join(dir, filename), bytes);
 
     return NextResponse.json({

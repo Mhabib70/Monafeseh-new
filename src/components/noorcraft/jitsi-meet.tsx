@@ -220,9 +220,15 @@ export function JitsiMeet({
   }, [roomName, displayName, avatarUrl]);
 
   useEffect(() => {
-    const cleanup = initJitsi();
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    void initJitsi().then((dispose) => {
+      if (disposed) dispose?.();
+      else cleanup = dispose;
+    });
     return () => {
-      if (typeof cleanup === "function") cleanup();
+      disposed = true;
+      cleanup?.();
     };
   }, [initJitsi]);
 

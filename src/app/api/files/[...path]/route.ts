@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readFile, stat } from "fs/promises";
 import { join, extname } from "path";
 import { existsSync } from "fs";
+import { getCurrentUser } from "@/lib/get-current-user";
 
 // GET /api/files/[...path] — سرو فایل‌های آپلودشده
 // این route برای حل مشکل Next.js production mode است که فقط فایل‌های
@@ -16,7 +17,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".gif": "image/gif",
-  ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
   ".mp3": "audio/mpeg",
   ".mp4": "video/mp4",
@@ -39,6 +39,15 @@ export async function GET(
     const safePath = pathParts.filter((p) => !p.includes("..") && !p.includes("/"));
     if (safePath.length !== pathParts.length) {
       return new NextResponse("Not found", { status: 404 });
+    }
+
+    if (safePath[1] === "verify") {
+      const user = await getCurrentUser();
+      if (!user) return new NextResponse("Unauthorized", { status: 401 });
+      const filename = safePath[2] ?? "";
+      if (user.role !== "admin" && !filename.startsWith(`audition-${user.id}-`)) {
+        return new NextResponse("Forbidden", { status: 403 });
+      }
     }
 
     const filePath = join(process.cwd(), "public", ...safePath);
@@ -67,6 +76,8 @@ export async function GET(
         "Content-Type": contentType,
         "Content-Length": String(buffer.length),
         "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
       },
     });
   } catch (error) {

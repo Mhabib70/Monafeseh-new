@@ -284,7 +284,7 @@ export function VerifyTab() {
                     <div className="mb-2 text-xs font-bold text-muted-foreground">
                       🎧 تلاوت آزمونی — بشنوید و سطح را تعیین کنید:
                     </div>
-                    {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                    { }
                     <audio
                       controls
                       preload="metadata"
@@ -454,7 +454,7 @@ export function FinanceTab() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }
 
   useEffect(() => load(), []);

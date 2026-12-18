@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-
-function generateToken(userId: string): string {
-  const payload = `${userId}.${Date.now()}.${Math.random().toString(36).slice(2)}`;
-  return Buffer.from(payload).toString("base64");
-}
+import {
+  createAuthSession,
+  normalizeIdentifier,
+  setAuthSessionCookie,
+} from "@/lib/auth-session";
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,14 +32,26 @@ export async function POST(request: NextRequest) {
       avatarUrl,
     } = body;
 
-    if (!fullName || !email || !password || !phone) {
+    const normalizedEmail = normalizeIdentifier(String(email ?? "")).toLowerCase();
+    const normalizedPhone = normalizeIdentifier(String(phone ?? ""));
+    const normalizedFullName = String(fullName ?? "").trim();
+    const normalizedPassword = String(password ?? "");
+
+    if (
+      normalizedFullName.length < 2 ||
+      normalizedFullName.length > 100 ||
+      !/^\S+@\S+\.\S+$/.test(normalizedEmail) ||
+      !/^\+?\d{8,15}$/.test(normalizedPhone) ||
+      normalizedPassword.length < 8 ||
+      normalizedPassword.length > 128
+    ) {
       return NextResponse.json(
-        { ok: false, error: "نام، ایمیل، رمز عبور و شماره تماس الزامی هستند" },
+        { ok: false, error: "اطلاعات ورود یا مشخصات کاربر نامعتبر است" },
         { status: 400 },
       );
     }
 
-    const existing = await db.user.findUnique({ where: { email } });
+    const existing = await db.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) {
       return NextResponse.json(
         { ok: false, error: "این ایمیل قبلاً ثبت شده است" },
@@ -47,17 +59,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(normalizedPassword, 12);
 
     // Calculate profile completion
     const fields = [
-      { value: fullName, weight: 10 },
+      { value: normalizedFullName, weight: 10 },
       { value: age, weight: 5 },
       { value: gender, weight: 5 },
       { value: province, weight: 5 },
       { value: city, weight: 5 },
-      { value: email, weight: 8 },
-      { value: phone, weight: 10 },
+      { value: normalizedEmail, weight: 8 },
+      { value: normalizedPhone, weight: 10 },
       { value: avatarUrl, weight: 12 },
       { value: recitationType, weight: 7 },
       { value: reciterNationality, weight: 5 },
@@ -80,14 +92,14 @@ export async function POST(request: NextRequest) {
 
     const user = await db.user.create({
       data: {
-        email,
+        email: normalizedEmail,
         passwordHash,
-        fullName,
+        fullName: normalizedFullName,
         age: age ? parseInt(age) : null,
         gender: gender || null,
         province: province || null,
         city: city || null,
-        phone,
+        phone: normalizedPhone,
         telegramId: telegramId || null,
         education: education || null,
         bio: bio || null,
@@ -130,15 +142,7 @@ export async function POST(request: NextRequest) {
       create: { id: "main", totalUsers: 1 },
     });
 
-    // Auto-login: create session
-    const token = generateToken(user.id);
-    await db.session.create({
-      data: {
-        sessionToken: token,
-        userId: user.id,
-        expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
-    });
+    const token = await createAuthSession(user.id);
 
     // Get badges
     const badges = await db.userBadge.findMany({
@@ -189,19 +193,13 @@ export async function POST(request: NextRequest) {
       user: fullUser,
     });
 
-    response.cookies.set("monafaseh-token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    setAuthSessionCookie(response, request, token);
 
     return response;
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json(
-      { ok: false, error: "خطا در ثبت‌نام: " + (error as Error).message },
+      { ok: false, error: "خطا در ثبت‌نام" },
       { status: 500 },
     );
   }

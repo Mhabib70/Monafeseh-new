@@ -188,9 +188,10 @@ export default function AdminPage() {
   );
 }
 
-function NoorBadge({ children, variant }: { children: React.ReactNode; variant: "coral" }) {
+function NoorBadge({ children, variant, icon }: { children: React.ReactNode; variant: "coral"; icon?: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-noor-coral/20 px-3 py-1 text-xs font-bold text-noor-coral">
+      {icon}
       {children}
     </span>
   );

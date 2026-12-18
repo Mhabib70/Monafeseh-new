@@ -255,7 +255,7 @@ export function ImageCropper({ src, aspect, targetWidth, targetHeight, onConfirm
           style={{ width: displaySize.w || "100%", height: displaySize.h || 400 }}
         >
           {/* The image */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img
             ref={imgRef}
             src={src}

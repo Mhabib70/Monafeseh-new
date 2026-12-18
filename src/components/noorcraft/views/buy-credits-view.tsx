@@ -150,7 +150,7 @@ export function BuyCreditsView() {
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   const credits = Math.max(1, Math.min(MAX_BUY_CREDITS, Math.floor(Number(amount) || 1)));
