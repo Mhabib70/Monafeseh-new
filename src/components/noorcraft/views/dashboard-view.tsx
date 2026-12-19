@@ -34,80 +34,16 @@ export function DashboardView() {
         body: "{}",
       });
       const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "خطا در پیوستن");
       setActiveSession({
         ...session,
         jitsiRoom: data.jitsiRoom || session.jitsiRoom,
       });
       setView("session-room");
-    } catch {
-      setActiveSession(session);
-      setView("session-room");
-    }
+    } catch {}
   };
 
-  // Default featured session fallback if none in database
-  const activeList: Session[] = sessions.length > 0 ? sessions : [
-    {
-      id: "session-yusuf",
-      title: "محفل سوره یوسف",
-      host: "محمد طاهری",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "شهریار پرهیزکار",
-      surah: "یوسف",
-      capacity: 20,
-      participants: 14,
-      status: "live",
-      jitsiRoom: "monafaseh-yusuf",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "session-fajr",
-      title: "تلاوت مجلسی فجر",
-      host: "امیرحسین نوری",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "عبدالباسط",
-      surah: "فجر",
-      capacity: 15,
-      participants: 9,
-      status: "live",
-      jitsiRoom: "monafaseh-fajr",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "session-juz30",
-      title: "حلقه جزء سی‌ام",
-      host: "رضا مرادی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "منشاوی",
-      surah: "نبأ",
-      capacity: 10,
-      participants: 8,
-      status: "live",
-      jitsiRoom: "monafaseh-juz30",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "session-rahman",
-      title: "محفل انس با سوره رحمن",
-      host: "استاد کریمی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "مصطفی اسماعیل",
-      surah: "الرحمن",
-      capacity: 25,
-      participants: 18,
-      status: "live",
-      jitsiRoom: "monafaseh-rahman",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  const activeList: Session[] = sessions;
 
   const featuredSession = activeList[0];
 
@@ -399,7 +335,8 @@ export function DashboardView() {
           </div>
 
           {/* Large Reciter Live Session Showcase */}
-          <div className="relative w-full flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-turquoise-glow/25 dark:border-dark-outline-variant/40 flex items-center justify-center bg-gradient-to-b from-light-primary-container/20 to-light-surface-container-lowest dark:from-dark-surface-container-high dark:to-dark-surface shadow-xs">
+          {featuredSession && (
+            <div className="relative w-full flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-turquoise-glow/25 dark:border-dark-outline-variant/40 flex items-center justify-center bg-gradient-to-b from-light-primary-container/20 to-light-surface-container-lowest dark:from-dark-surface-container-high dark:to-dark-surface shadow-xs">
             <div className="pointer-events-none absolute inset-4 rounded-2xl bg-turquoise-glow/15 blur-2xl" aria-hidden="true" />
             
             {/* Visual Cover / Decorative Islamic Pattern */}
@@ -418,7 +355,7 @@ export function DashboardView() {
                   {featuredSession.title}
                 </h3>
                 <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  میزبان: {featuredSession.host} · سوره {featuredSession.surah}
+                  میزبان: {featuredSession.hostName} · سوره {featuredSession.surah}
                 </p>
               </div>
 
@@ -436,10 +373,12 @@ export function DashboardView() {
             <div className="absolute top-3 left-3 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-turquoise-glow/30 px-3 py-1 flex items-center gap-1.5 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-turquoise-glow" />
               <span className="text-[11px] font-bold text-light-primary dark:text-dark-primary tabular-nums">
-                {featuredSession.participants} قاری حاضر
+                {featuredSession.attendees} قاری حاضر
               </span>
             </div>
           </div>
+
+          )}
 
           {/* 4 Shortcut Action Tiles */}
           <div className="w-full grid grid-cols-4 gap-2.5">
@@ -572,7 +511,7 @@ export function DashboardView() {
                         {s.title}
                       </p>
                       <p className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        میزبان: {s.host} · سوره {s.surah}
+                        میزبان: {s.hostName} · سوره {s.surah}
                       </p>
                     </div>
                   </div>

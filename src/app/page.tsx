@@ -26,6 +26,7 @@ import { HomeFeedView } from "@/components/noorcraft/views/home-feed-view";
 import { ProfileView } from "@/components/noorcraft/views/profile-view";
 
 import { SpatialShell } from "@/components/noorcraft/spatial-shell";
+import { installAuthTokenBridge } from "@/lib/client-token";
 
 export default function Home() {
   const view = useNoorStore((s) => s.view);
@@ -91,6 +92,7 @@ export default function Home() {
 
   // Auto-restore user from cookie on mount — so users stay logged in across reloads.
   useEffect(() => {
+    installAuthTokenBridge();
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
@@ -152,15 +154,14 @@ export default function Home() {
             setView("sessions");
             return;
           }
-          const list = await fetch("/api/sessions", { cache: "no-store" }).then((r) => r.json());
-          const found = (list?.sessions ?? []).find((s: { id: string }) => s.id === sessionId);
-          if (!found) {
+          const detail = await fetch(`/api/sessions/${sessionId}`, { cache: "no-store" }).then((r) => r.json());
+          if (!detail.ok || !detail.session) {
             setView("sessions");
             return;
           }
           setActiveSession({
-            ...found,
-            jitsiRoom: joinData.jitsiRoom ?? found.jitsiRoom,
+            ...detail.session,
+            jitsiRoom: joinData.jitsiRoom ?? detail.session.jitsiRoom,
           } as never);
           setView("session-room");
         } catch {

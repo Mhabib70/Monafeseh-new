@@ -13,6 +13,7 @@ import type {
 } from "@/lib/noorcraft/types";
 import type { CompetitionParticipant } from "@/lib/noorcraft/types";
 import { AVATAR_COLORS, STARTER_BADGES } from "@/lib/noorcraft/constants";
+import { clearAuthToken } from "@/lib/client-token";
 
 // Shape of an online-user record — used by OnlineUsersMarquee and shared
 // across sessions-view / create-session-view / challenge-view via the store.
@@ -113,12 +114,14 @@ export const useNoorStore = create<NoorState>((set) => ({
 
   user: null,
   signIn: (user) => set({ user }),
-  signOut: () =>
+  signOut: () => {
+    clearAuthToken();
     set({
       user: null,
       view: "landing",
       activeSession: null,
-    }),
+    });
+  },
   updateUser: (patch) =>
     set((s) =>
       s.user
