@@ -24,15 +24,17 @@ export async function GET(
       },
     });
 
-    if (!post || !post.isPublished) {
+    const user = await getCurrentUser();
+    if (!post || (!post.isPublished && user?.role !== "admin")) {
       return NextResponse.json({ ok: false, error: "پست پیدا نشد" }, { status: 404 });
     }
 
-    // Increment views
-    await db.blogPost.update({
-      where: { id },
-      data: { views: { increment: 1 } },
-    });
+    if (post.isPublished) {
+      await db.blogPost.update({
+        where: { id },
+        data: { views: { increment: 1 } },
+      });
+    }
 
     const formatted = {
       id: post.id,
@@ -42,7 +44,7 @@ export async function GET(
       imageUrl: post.imageUrl,
       category: post.category,
       tags: post.tags ? JSON.parse(post.tags) : [],
-      views: post.views + 1,
+      views: post.views + (post.isPublished ? 1 : 0),
       likes: post.likes,
       dislikes: post.dislikes,
       createdAt: post.createdAt.getTime(),

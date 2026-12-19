@@ -44,12 +44,8 @@ async function main() {
   writeFileSync("/tmp/test-banner.png", testImage);
 
   // Now try the upload API using fetch
-  const FormData = (await import("form-data")).default;
   const form = new FormData();
-  form.append("banner", testImage, {
-    filename: "test.png",
-    contentType: "image/png",
-  });
+  form.append("banner", new Blob([new Uint8Array(testImage)], { type: "image/png" }), "test.png");
   form.append("cropX", "0");
   form.append("cropY", "0");
   form.append("cropW", "1");

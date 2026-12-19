@@ -1,10 +1,12 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
+import { AUTH_COOKIE, AUTH_HEADER } from "@/lib/session-token";
 
 export async function getCurrentUser() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("monafaseh-token")?.value;
+    const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+    const token =
+      cookieStore.get(AUTH_COOKIE)?.value ?? headerStore.get(AUTH_HEADER)?.trim();
 
     if (!token) return null;
 
@@ -22,11 +24,7 @@ export async function getCurrentUser() {
 }
 
 export async function requireAuth() {
-  const user = await getCurrentUser();
-  if (!user) {
-    return null;
-  }
-  return user;
+  return getCurrentUser();
 }
 
 export async function requireAdmin() {

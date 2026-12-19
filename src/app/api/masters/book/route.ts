@@ -99,6 +99,13 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    await tx.sessionParticipant.create({
+      data: { sessionId: session.id, userId: master.id },
+    });
+    await tx.sessionParticipant.create({
+      data: { sessionId: session.id, userId: student.id },
+    });
+
     const creditsValue = bookingCredits * CREDIT_VALUE_TOMAN;
     return tx.masterBooking.create({
       data: {

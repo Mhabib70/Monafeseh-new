@@ -27,9 +27,11 @@ export function SessionsView() {
       const data = await res.json();
       if (data.ok && Array.isArray(data.sessions)) {
         setSessions(data.sessions);
+      } else {
+        setSessions([]);
       }
     } catch {
-      // keep fallback
+      setSessions([]);
     } finally {
       setLoading(false);
     }
@@ -41,100 +43,7 @@ export function SessionsView() {
     return () => clearInterval(interval);
   }, []);
 
-  const defaultMockSessions: SessionDetail[] = [
-    {
-      id: "mock-yusuf",
-      title: "محفل سوره یوسف",
-      host: "محمد طاهری",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "شهریار پرهیزکار",
-      surah: "یوسف",
-      capacity: 20,
-      participants: 14,
-      status: "live",
-      jitsiRoom: "monafaseh-yusuf",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-fajr",
-      title: "تلاوت مجلسی فجر",
-      host: "امیرحسین نوری",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "عبدالباسط محمد عبدالصمد",
-      surah: "فجر",
-      capacity: 15,
-      participants: 9,
-      status: "live",
-      jitsiRoom: "monafaseh-fajr",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-juz30",
-      title: "حلقه جزء سی‌ام",
-      host: "رضا مرادی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "محمد صدیق منشاوی",
-      surah: "نبأ",
-      capacity: 10,
-      participants: 8,
-      status: "live",
-      jitsiRoom: "monafaseh-juz30",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-rahman",
-      title: "محفل انس با سوره رحمن",
-      host: "استاد کریمی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "مصطفی اسماعیل",
-      surah: "الرحمن",
-      capacity: 25,
-      participants: 18,
-      status: "live",
-      jitsiRoom: "monafaseh-rahman",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-maryam",
-      title: "تلاوت سوزناک سوره مریم",
-      host: "سید علی موسوی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "راغب مصطفی غلوش",
-      surah: "مریم",
-      capacity: 20,
-      participants: 12,
-      status: "live",
-      jitsiRoom: "monafaseh-maryam",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-waqiah",
-      title: "ختم و تدبر سوره واقعه",
-      host: "حسین ابراهیمی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "سعد الغامدی",
-      surah: "واقعه",
-      capacity: 12,
-      participants: 11,
-      status: "live",
-      jitsiRoom: "monafaseh-waqiah",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-  ];
-
-  const allSessions = sessions.length > 0 ? sessions : defaultMockSessions;
+  const allSessions = sessions;
 
   const filtered = allSessions.filter((s) => {
     if (filterType !== "all" && s.recitationType !== filterType) {
@@ -147,7 +56,7 @@ export function SessionsView() {
       const q = search.trim().toLowerCase();
       const match =
         s.title.toLowerCase().includes(q) ||
-        s.host.toLowerCase().includes(q) ||
+        s.hostName.toLowerCase().includes(q) ||
         s.surah.toLowerCase().includes(q) ||
         s.favoriteReciter.toLowerCase().includes(q);
       if (!match) return false;
@@ -310,7 +219,7 @@ export function SessionsView() {
               </span>
               <div className="flex items-center gap-2 text-white/90 text-xs">
                 <span className="w-2 h-2 rounded-full bg-turquoise-soft animate-ping" />
-                <span className="tabular-nums">+{featuredSession.participants} قاری حاضر</span>
+                <span className="tabular-nums">+{featuredSession.attendees} قاری حاضر</span>
               </div>
             </div>
 
@@ -319,7 +228,7 @@ export function SessionsView() {
                 {featuredSession.title}
               </h2>
               <p className="text-xs lg:text-sm text-white/85">
-                میزبان: {featuredSession.host} · سبک تقلیدی: {featuredSession.favoriteReciter}
+                میزبان: {featuredSession.hostName} · سبک تقلیدی: {featuredSession.favoriteReciter}
               </p>
             </div>
 
@@ -387,7 +296,7 @@ export function SessionsView() {
                       {s.title}
                     </h3>
                     <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                      میزبان: {s.host}
+                      میزبان: {s.hostName}
                     </p>
                   </div>
                 </div>
@@ -405,7 +314,7 @@ export function SessionsView() {
                     حاضرین
                   </span>
                   <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {s.participants} از {s.capacity}
+                    {s.attendees} از {s.capacity}
                   </span>
                 </div>
                 <div className="flex flex-col border-x border-turquoise-glow/20 dark:border-dark-outline-variant/30">

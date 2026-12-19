@@ -16,7 +16,7 @@ import {
   GENDER_OPTIONS,
   EDUCATION_OPTIONS,
 } from "@/lib/noorcraft/constants";
-import type { RecitationType, ReciterNationality } from "@/lib/noorcraft/types";
+import type { NoorUser, RecitationType, ReciterNationality } from "@/lib/noorcraft/types";
 import {
   Select,
   SelectContent,
@@ -29,6 +29,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { PLATFORM_RULES, PLEDGE_TEXT } from "@/lib/noorcraft/rules";
+import { saveAuthToken } from "@/lib/client-token";
 
 // Phone validation — Iranian format
 const phoneRegex = /^09\d{9}$/;
@@ -39,7 +40,7 @@ const registerSchema = z.object({
     .min(3, "نام و نام خانوادگی حداقل ۳ نویسه باشد")
     .max(60, "نام بسیار طولانی است"),
   age: z
-    .number({ invalid_type_error: "سن را به عدد وارد کنید" })
+    .number()
     .int("سن باید عدد صحیح باشد")
     .min(8, "حداقل سن ۸ سال است")
     .max(99, "حداکثر سن ۹۹ سال است"),
@@ -65,7 +66,8 @@ const registerSchema = z.object({
   interests: z.array(z.string()).default([]),
 });
 
-type RegisterForm = z.infer<typeof registerSchema>;
+type RegisterFormInput = z.input<typeof registerSchema>;
+type RegisterForm = z.output<typeof registerSchema>;
 
 const loginSchema = z.object({
   identifier: z.string().min(1, "ایمیل یا شماره موبایل را وارد کنید"),
@@ -114,6 +116,7 @@ export function AuthView() {
       });
       const d = await res.json();
       if (d.ok && d.linked && d.user) {
+        saveAuthToken(d.token);
         signIn(d.user);
         toast({ title: "ورود موفق ✓", description: "با حساب ایتا وارد شدید." });
         setView("dashboard");
@@ -164,7 +167,7 @@ export function AuthView() {
     } catch {}
   }
 
-  const registerForm = useForm<RegisterForm>({
+  const registerForm = useForm<RegisterFormInput, any, RegisterForm>({
     resolver: zodResolver(registerSchema),
     mode: "onChange",
     defaultValues: {
@@ -201,7 +204,7 @@ export function AuthView() {
   const liveCompletion = calculateProfileCompletion({
     ...watchedValues,
     avatarUrl,
-  });
+  } as Partial<NoorUser>);
 
   const provinceData = IRAN_PROVINCES.find((p) => p.name === selectedProvince);
   const availableCities = provinceData?.cities ?? [];
@@ -379,6 +382,7 @@ export function AuthView() {
         return;
       }
 
+      saveAuthToken(data.token);
       signIn(data.user);
       linkPendingEitaa();
       toast({
@@ -422,6 +426,7 @@ export function AuthView() {
         return;
       }
 
+      saveAuthToken(data.token);
       signIn(data.user);
       linkPendingEitaa();
       toast({
@@ -1202,20 +1207,20 @@ export function AuthView() {
                       </Field>
 
                       <Field
-                        label={`علاقه‌مندی‌های قرآنی (${registerForm.watch("interests").length.toLocaleString("fa-IR")} انتخاب شده)`}
+                        label={`علاقه‌مندی‌های قرآنی (${(registerForm.watch("interests") ?? []).length.toLocaleString("fa-IR")} انتخاب شده)`}
                         icon="sell"
                       >
                         <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto pt-1">
                           {QURAN_INTERESTS.map((interest) => {
-                            const selected = registerForm
-                              .watch("interests")
+                            const selected = (registerForm
+                              .watch("interests") ?? [])
                               .includes(interest);
                             return (
                               <button
                                 key={interest}
                                 type="button"
                                 onClick={() => {
-                                  const cur = registerForm.getValues("interests");
+                                  const cur = registerForm.getValues("interests") ?? [];
                                   const next = selected
                                     ? cur.filter((i) => i !== interest)
                                     : [...cur, interest];

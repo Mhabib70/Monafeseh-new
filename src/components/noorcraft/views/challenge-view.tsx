@@ -54,11 +54,10 @@ export function ChallengeView() {
           setMyChallenge(data.challenge);
           if (data.challenge.status === "matched" && data.challenge.sessionId) {
             // Matched! Load session and jump in
-            const sessRes = await fetch(`/api/sessions`, { cache: "no-store" });
+            const sessRes = await fetch(`/api/sessions/${data.challenge.sessionId}`, { cache: "no-store" });
             const sData = await sessRes.json();
-            const found = (sData.sessions || []).find((s: any) => s.id === data.challenge.sessionId);
-            if (found) {
-              setActiveSession(found);
+            if (sData.ok && sData.session) {
+              setActiveSession(sData.session);
               setView("session-room");
             }
           }
@@ -149,11 +148,10 @@ export function ChallengeView() {
       const data = await res.json();
       if (data.ok && data.sessionId) {
         toast({ title: "چالش پذیرفته شد!", description: "در حال انتقال به اتاق مسابقه..." });
-        const sessRes = await fetch(`/api/sessions`, { cache: "no-store" });
+        const sessRes = await fetch(`/api/sessions/${data.sessionId}`, { cache: "no-store" });
         const sData = await sessRes.json();
-        const found = (sData.sessions || []).find((s: any) => s.id === data.sessionId);
-        if (found) {
-          setActiveSession(found);
+        if (sData.ok && sData.session) {
+          setActiveSession(sData.session);
           setView("session-room");
         }
       } else {
@@ -166,42 +164,7 @@ export function ChallengeView() {
     }
   };
 
-  // Mock challengers fallback if none pending
-  const displayChallenges = activeChallenges.length > 0 ? activeChallenges : [
-    {
-      id: "mock-chal-1",
-      userId: "u1",
-      fullName: "محمدحسین رضایی",
-      avatarColor: "#146C3B",
-      avatarUrl: null,
-      gender: "male",
-      recitationType: "تحقیق",
-      status: "pending" as const,
-      createdAt: Date.now() - 35000,
-    },
-    {
-      id: "mock-chal-2",
-      userId: "u2",
-      fullName: "سید مهدی حسینی",
-      avatarColor: "#855400",
-      avatarUrl: null,
-      gender: "male",
-      recitationType: "ترتیل",
-      status: "pending" as const,
-      createdAt: Date.now() - 60000,
-    },
-    {
-      id: "mock-chal-3",
-      userId: "u3",
-      fullName: "امیرعلی باقری",
-      avatarColor: "#16A34A",
-      avatarUrl: null,
-      gender: "male",
-      recitationType: "تحقیق",
-      status: "pending" as const,
-      createdAt: Date.now() - 90000,
-    },
-  ];
+  const displayChallenges = activeChallenges;
 
   return (
     <div className="flex flex-col gap-6 w-full">
@@ -350,15 +313,19 @@ export function ChallengeView() {
               </div>
 
               {/* Blips of Online Reciters */}
-              <div className="absolute top-4 right-10 flex items-center gap-1.5 rounded-full bg-white/95 text-light-primary px-2 py-0.5 text-[10px] font-bold shadow-md">
-                <span className="w-2 h-2 rounded-full bg-turquoise-glow" />
-                <span>محمد طاهری (سطح ۳)</span>
-              </div>
+              {displayChallenges[0] && (
+                <div className="absolute top-4 right-10 flex items-center gap-1.5 rounded-full bg-white/95 text-light-primary px-2 py-0.5 text-[10px] font-bold shadow-md">
+                  <span className="w-2 h-2 rounded-full bg-turquoise-glow" />
+                  <span>{displayChallenges[0].fullName}</span>
+                </div>
+              )}
 
-              <div className="absolute bottom-6 left-8 flex items-center gap-1.5 rounded-full bg-white/95 text-light-primary px-2 py-0.5 text-[10px] font-bold shadow-md">
-                <span className="w-2 h-2 rounded-full bg-accent" />
-                <span>امیرحسین (سطح ۴)</span>
-              </div>
+              {displayChallenges[1] && (
+                <div className="absolute bottom-6 left-8 flex items-center gap-1.5 rounded-full bg-white/95 text-light-primary px-2 py-0.5 text-[10px] font-bold shadow-md">
+                  <span className="w-2 h-2 rounded-full bg-accent" />
+                  <span>{displayChallenges[1].fullName}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -377,6 +344,11 @@ export function ChallengeView() {
           </div>
         </div>
 
+        {displayChallenges.length === 0 && (
+          <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            چالش فعالی برای رقابت وجود ندارد.
+          </p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {displayChallenges.map((c) => (
             <div
