@@ -171,15 +171,14 @@ export function AppFrame() {
             setView("sessions");
             return;
           }
-          const list = await fetch("/api/sessions", { cache: "no-store" }).then((r) => r.json());
-          const found = (list?.sessions ?? []).find((s: { id: string }) => s.id === sessionId);
-          if (!found) {
+          const detail = await fetch(`/api/sessions/${sessionId}`, { cache: "no-store" }).then((r) => r.json());
+          if (!detail.ok || !detail.session) {
             setView("sessions");
             return;
           }
           setActiveSession({
-            ...found,
-            jitsiRoom: joinData.jitsiRoom ?? found.jitsiRoom,
+            ...detail.session,
+            jitsiRoom: joinData.jitsiRoom ?? detail.session.jitsiRoom,
           } as never);
           setView("session-room");
         } catch {
@@ -264,7 +263,7 @@ export function AppFrame() {
           </ErrorBoundary>
         </main>
 
-        {user && view !== "admin" && <BottomNav />}
+        {user && <BottomNav />}
       </div>
     </div>
   );

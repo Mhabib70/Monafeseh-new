@@ -2,9 +2,33 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  Heart,
+  ThumbsDown,
+  Eye,
+  MessageCircle,
+  ArrowLeft,
+  Send,
+  Loader2,
+  Sparkles,
+  Lightbulb,
+  BookOpen,
+  Flame,
+  Clock,
+  Share2,
+  Bookmark,
+  ChevronLeft,
+  Quote,
+} from "lucide-react";
+import { NoorButton } from "../noor-button";
+import { NoorCard } from "../noor-card";
+import { NoorBadge } from "../noor-badge";
+import { NoorAvatar } from "../noor-avatar";
+import { BackButtons } from "../back-buttons";
+import { FilterSearch } from "../noor-filters";
+import { AdBanner } from "../ad-banner";
 import { useNoorStore } from "@/store/noor-store";
 import { useToast } from "@/hooks/use-toast";
-import { NoorAvatar } from "../noor-avatar";
 
 interface BlogPost {
   id: string;
@@ -32,15 +56,25 @@ interface Comment {
   createdAt: number;
 }
 
-const CATEGORIES = [
-  { key: "all", label: "همه یادداشت‌ها", icon: "auto_stories" },
-  { key: "general", label: "نکات تجویدی و الحان", icon: "music_note" },
-  { key: "story", label: "سرگذشت و تجارب", icon: "menu_book" },
-  { key: "innovation", label: "نوآوری در قرائت", icon: "lightbulb" },
-  { key: "idea", label: "ایده‌ها و روش‌ها", icon: "psychology" },
-];
+const CATEGORY_META: Record<string, { label: string; icon: React.ReactNode; color: string; card: string; desc: string }> = {
+  general: { label: "عمومی", icon: <Sparkles className="h-5 w-5" />, color: "#FFD700", card: "noor-card-yellow", desc: "موضوعات مختلف" },
+  idea: { label: "ایده", icon: <Lightbulb className="h-5 w-5" />, color: "#87CEEB", card: "noor-card-sky", desc: "ایده‌های نو" },
+  story: { label: "سرگذشت", icon: <BookOpen className="h-5 w-5" />, color: "#FF7F7F", card: "noor-card-coral", desc: "داستان‌ها و خاطرات" },
+  innovation: { label: "ابتکار", icon: <Flame className="h-5 w-5" />, color: "#7CFC00", card: "noor-card-green", desc: "نوآوری و خلاقیت" },
+};
 
-function formatDate(ts: number): string {
+function formatTime(ts: number): string {
+  const d = new Date(ts);
+  const now = Date.now();
+  const diff = now - ts;
+  if (diff < 60_000) return "همین حالا";
+  if (diff < 3600_000) return `${Math.floor(diff / 60_000).toLocaleString("fa-IR")} دقیقه پیش`;
+  if (diff < 86400_000) return `${Math.floor(diff / 3600_000).toLocaleString("fa-IR")} ساعت پیش`;
+  if (diff < 604800_000) return `${Math.floor(diff / 86400_000).toLocaleString("fa-IR")} روز پیش`;
+  return d.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function formatDateLong(ts: number): string {
   return new Date(ts).toLocaleDateString("fa-IR", {
     year: "numeric",
     month: "long",
@@ -50,7 +84,7 @@ function formatDate(ts: number): string {
 
 function readingTime(content: string): string {
   const words = content.split(/\s+/).length;
-  const minutes = Math.max(2, Math.ceil(words / 180));
+  const minutes = Math.max(1, Math.ceil(words / 200));
   return `${minutes.toLocaleString("fa-IR")} دقیقه مطالعه`;
 }
 
@@ -70,13 +104,12 @@ export function BlogView() {
   const [commenting, setCommenting] = useState(false);
   const [hasLiked, setHasLiked] = useState(false);
   const [hasDisliked, setHasDisliked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
     fetch(`/api/blog${filter !== "all" ? `?category=${filter}` : ""}`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => {
-        if (d.ok && Array.isArray(d.posts)) setPosts(d.posts);
-      })
+      .then((d) => { if (d.ok) setPosts(d.posts); })
       .finally(() => setLoading(false));
   }, [filter]);
 
@@ -97,14 +130,14 @@ export function BlogView() {
     if (!user || !selectedPost || hasLiked) return;
     setHasLiked(true);
     await fetch(`/api/blog/${selectedPost.id}/like`, { method: "POST" });
-    setPostDetail((p: any) => (p ? { ...p, likes: p.likes + 1 } : p));
+    setPostDetail((p: any) => p ? { ...p, likes: p.likes + 1 } : p);
   }
 
   async function handleDislike() {
     if (!user || !selectedPost || hasDisliked) return;
     setHasDisliked(true);
     await fetch(`/api/blog/${selectedPost.id}/dislike`, { method: "POST" });
-    setPostDetail((p: any) => (p ? { ...p, dislikes: p.dislikes + 1 } : p));
+    setPostDetail((p: any) => p ? { ...p, dislikes: p.dislikes + 1 } : p);
   }
 
   async function handleComment() {
@@ -120,409 +153,461 @@ export function BlogView() {
       if (data.ok) {
         setComments((c) => [data.comment, ...c]);
         setCommentText("");
-        toast({ title: "نظر شما ثبت شد ✓" });
       }
-    } finally {
-      setCommenting(false);
-    }
+    } finally { setCommenting(false); }
   }
 
   function handleShare() {
     if (!selectedPost) return;
     const url = `${window.location.origin}/?blog=${selectedPost.id}`;
     navigator.clipboard?.writeText(url).then(() => {
-      toast({ title: "لینک کپی شد ✓", description: "لینک مقاله در کلیپ‌بورد ذخیره شد" });
+      toast({ title: "لینک کپی شد ✓", description: "لینک پست در کلیپ‌بورد ذخیره شد" });
     }).catch(() => {
-      toast({ title: "لینک مقاله", description: url });
+      toast({ title: "لینک پست", description: url });
     });
   }
 
   const filteredPosts = search
-    ? posts.filter((p) => `${p.title} ${p.excerpt} ${(p.tags || []).join(" ")}`.includes(search))
+    ? posts.filter((p) =>
+        `${p.title} ${p.excerpt} ${p.tags.join(" ")}`.includes(search)
+      )
     : posts;
 
   const featuredPost = filteredPosts[0];
   const restPosts = filteredPosts.slice(1);
 
-  // ============================================================
-  // SINGLE POST READER VIEW
-  // ============================================================
+  // === POST DETAIL VIEW ===
   if (selectedPost) {
+    const meta = CATEGORY_META[selectedPost.category] || CATEGORY_META.general;
     const content = postDetail?.content || selectedPost.excerpt;
     return (
-      <div className="w-full max-w-4xl mx-auto flex flex-col gap-6" dir="rtl">
-        {/* Navigation & Actions Top Bar */}
-        <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80 border border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+      <div className="min-h-[calc(100vh-4rem)] bg-noor-hero">
+        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+          <div className="mb-4">
+            <BackButtons />
+          </div>
+
           <button
-            type="button"
             onClick={() => {
-              setSelectedPost(null);
-              setPostDetail(null);
-              setComments([]);
-              setHasLiked(false);
-              setHasDisliked(false);
+              setSelectedPost(null); setPostDetail(null); setComments([]);
+              setHasLiked(false); setHasDisliked(false); setBookmarked(false);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface text-xs font-bold hover:bg-turquoise-soft transition-colors"
+            className="mb-4 flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-xs font-bold text-noor-navy shadow-sm transition hover:bg-white dark:bg-white/10 dark:text-white"
           >
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-            <span>بازگشت به مقالات</span>
+            <ArrowLeft className="h-4 w-4" />
+            بازگشت به بلاگ
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-turquoise-soft transition-colors"
-            >
-              <span className="material-symbols-outlined text-[16px]">share</span>
-              <span>اشتراک‌گذاری</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Article Container */}
-        <article className="rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-6 sm:p-8 flex flex-col gap-6 shadow-sm">
-          {/* Header Info */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-turquoise-soft dark:bg-emerald-950/60 border border-turquoise-glow/30 text-light-primary dark:text-dark-primary text-xs font-bold">
-                {CATEGORIES.find((c) => c.key === selectedPost.category)?.label || "عمومی"}
-              </span>
-              <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {formatDate(selectedPost.createdAt)}
-              </span>
-              <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                • {readingTime(content)}
-              </span>
-            </div>
-
-            <h1 className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface dark:text-dark-on-surface leading-snug">
-              {selectedPost.title}
-            </h1>
-          </div>
-
-          {/* Hero Image if available */}
-          {selectedPost.imageUrl && (
-            <div className="rounded-2xl overflow-hidden max-h-96 w-full border border-light-outline-variant/20">
-              <img
-                src={selectedPost.imageUrl}
-                alt={selectedPost.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          )}
-
-          {/* Article Excerpt Banner */}
-          <div className="p-4 rounded-2xl bg-turquoise-mist/60 dark:bg-emerald-950/30 border-r-4 border-light-primary dark:border-dark-primary text-sm font-semibold text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-            {selectedPost.excerpt}
-          </div>
-
-          {/* Body Content */}
-          <div className="prose dark:prose-invert max-w-none text-sm sm:text-base leading-relaxed text-light-on-surface/90 dark:text-dark-on-surface/90 whitespace-pre-line font-body">
-            {content}
-          </div>
-
-          {/* Reaction Bar */}
-          <div className="flex items-center justify-between pt-6 border-t border-light-outline-variant/20 dark:border-dark-outline-variant/20">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleLike}
-                disabled={!user || hasLiked}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                  hasLiked
-                    ? "bg-light-primary text-light-on-primary"
-                    : "bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface hover:bg-turquoise-soft"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">thumb_up</span>
-                <span>{(postDetail?.likes ?? selectedPost.likes).toLocaleString("fa-IR")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDislike}
-                disabled={!user || hasDisliked}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all ${
-                  hasDisliked
-                    ? "bg-light-error text-light-on-error"
-                    : "bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface hover:bg-light-surface-container"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">thumb_down</span>
-              </button>
-            </div>
-
-            <span className="text-xs text-light-on-surface-variant flex items-center gap-1">
-              <span className="material-symbols-outlined text-[16px]">visibility</span>
-              <span>{selectedPost.views.toLocaleString("fa-IR")} بازدید</span>
-            </span>
-          </div>
-
-          {/* Comments Section */}
-          <div className="flex flex-col gap-4 mt-6">
-            <h3 className="font-title text-base font-bold text-light-on-surface dark:text-dark-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">
-                comment
-              </span>
-              <span>نظرات و دیدگاه‌ها ({comments.length.toLocaleString("fa-IR")})</span>
-            </h3>
-
-            {/* Comment Composer */}
-            {user ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="نظر یا تجربه خود را درباره این یادداشت بنویسید..."
-                  className="flex-1 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/40 px-4 py-2 text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-hidden focus:border-light-primary"
-                />
-                <button
-                  type="button"
-                  onClick={handleComment}
-                  disabled={commenting || !commentText.trim()}
-                  className="px-4 py-2 rounded-2xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold hover:bg-light-primary-container disabled:opacity-50"
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            {/* Article card */}
+            <NoorCard className={meta.card}>
+              {/* Category + meta */}
+              <div className="mb-4 flex items-center justify-between">
+                <span
+                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-noor-navy"
+                  style={{ background: `${meta.color}33` }}
                 >
-                  {commenting ? "ارسال..." : "ارسال نظر"}
-                </button>
-              </div>
-            ) : (
-              <div className="p-3 rounded-xl bg-light-surface-container-low text-xs text-center text-light-on-surface-variant">
-                برای ثبت دیدگاه لطفاً ابتدا وارد حساب کاربری خود شوید.
-              </div>
-            )}
-
-            {/* Comments List */}
-            <div className="flex flex-col gap-2 mt-2">
-              {comments.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-3 rounded-2xl bg-light-surface-container-low/60 dark:bg-dark-surface-container-high/60 flex flex-col gap-1 text-right"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      {c.userName}
-                    </span>
-                    <span className="text-[10px] text-light-on-surface-variant">
-                      {new Date(c.createdAt).toLocaleDateString("fa-IR")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                    {c.text}
-                  </p>
+                  {meta.icon}
+                  {meta.label}
+                </span>
+                <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {formatDateLong(selectedPost.createdAt)}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <BookOpen className="h-3 w-3" />
+                    {readingTime(content)}
+                  </span>
                 </div>
-              ))}
+              </div>
+
+              {/* Title */}
+              <h1 className="mb-4 text-2xl font-bold leading-snug text-noor-navy dark:text-white sm:text-3xl">
+                {selectedPost.title}
+              </h1>
+
+              {/* Hero image */}
+              {postDetail?.imageUrl && (
+                <div className="mb-5 overflow-hidden rounded-2xl">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={postDetail.imageUrl}
+                    alt={selectedPost.title}
+                    className="max-h-80 w-full object-cover"
+                  />
+                </div>
+              )}
+
+              {/* Content — rendered as paragraphs */}
+              <article className="prose prose-sm max-w-none dark:prose-invert">
+                {content.split("\n").map((para, i) => {
+                  const trimmed = para.trim();
+                  if (!trimmed) return null;
+
+                  // Heading (starts with #)
+                  if (trimmed.startsWith("# ")) {
+                    return (
+                      <h2 key={i} className="mt-5 mb-2 text-lg font-bold text-noor-navy dark:text-white">
+                        {trimmed.slice(2)}
+                      </h2>
+                    );
+                  }
+
+                  // Quote (starts with >)
+                  if (trimmed.startsWith("> ")) {
+                    return (
+                      <blockquote key={i} className="my-4 border-r-4 border-noor-yellow bg-noor-yellow/10 rounded-l-xl p-3 pr-4">
+                        <div className="flex items-start gap-2">
+                          <Quote className="h-4 w-4 shrink-0 text-noor-yellow mt-0.5" />
+                          <p className="text-sm italic leading-relaxed text-noor-navy dark:text-white/90">
+                            {trimmed.slice(2)}
+                          </p>
+                        </div>
+                      </blockquote>
+                    );
+                  }
+
+                  // Regular paragraph
+                  return (
+                    <p key={i} className="mb-3 text-sm leading-7 text-muted-foreground dark:text-white/80">
+                      {trimmed}
+                    </p>
+                  );
+                })}
+              </article>
+
+              {/* Tags */}
+              {selectedPost.tags.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {selectedPost.tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-muted/30 px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Action bar */}
+              <div className="mt-6 flex items-center gap-2 border-t border-muted/20 pt-4">
+                <button
+                  onClick={handleLike}
+                  disabled={!user || hasLiked}
+                  className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                    hasLiked ? "bg-noor-green/20 text-noor-green" : "bg-muted/30 text-muted-foreground hover:bg-noor-green/15"
+                  }`}
+                >
+                  <Heart className={`h-4 w-4 ${hasLiked ? "fill-current" : ""}`} />
+                  {postDetail?.likes ?? selectedPost.likes}
+                </button>
+                <button
+                  onClick={handleDislike}
+                  disabled={!user || hasDisliked}
+                  className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                    hasDisliked ? "bg-noor-coral/20 text-noor-coral" : "bg-muted/30 text-muted-foreground hover:bg-noor-coral/15"
+                  }`}
+                >
+                  <ThumbsDown className="h-4 w-4" />
+                  {postDetail?.dislikes ?? selectedPost.dislikes}
+                </button>
+                <span className="flex items-center gap-1.5 rounded-full bg-muted/30 px-4 py-2 text-xs font-bold text-muted-foreground">
+                  <Eye className="h-4 w-4" />
+                  {postDetail?.views ?? selectedPost.views}
+                </span>
+                <span className="flex items-center gap-1.5 rounded-full bg-muted/30 px-4 py-2 text-xs font-bold text-muted-foreground">
+                  <MessageCircle className="h-4 w-4" />
+                  {comments.length}
+                </span>
+                <div className="mr-auto flex items-center gap-1.5">
+                  <button
+                    onClick={() => { setBookmarked(!bookmarked); toast({ title: bookmarked ? "از ذخیره خارج شد" : "ذخیره شد 🔖" }); }}
+                    className={`grid h-9 w-9 place-items-center rounded-full transition ${
+                      bookmarked ? "bg-noor-yellow/20 text-noor-yellow" : "bg-muted/30 text-muted-foreground hover:bg-noor-yellow/15"
+                    }`}
+                  >
+                    <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} />
+                  </button>
+                  <button
+                    onClick={handleShare}
+                    className="grid h-9 w-9 place-items-center rounded-full bg-muted/30 text-muted-foreground transition hover:bg-noor-sky/15"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </NoorCard>
+
+            {/* Comments section */}
+            <div className="mt-6">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-noor-navy dark:text-white">
+                <MessageCircle className="h-4 w-4 text-noor-sky" />
+                نظرات ({comments.length.toLocaleString("fa-IR")})
+              </h3>
+
+              {user ? (
+                <div className="mb-5 flex items-start gap-3">
+                  <NoorAvatar name={user.fullName} color={user.avatarColor} avatarUrl={user.avatarUrl} size="sm" />
+                  <div className="flex-1">
+                    <textarea
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      placeholder="نظر خود را بنویسید..."
+                      rows={2}
+                      className="w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:border-noor-sky focus:outline-none resize-none"
+                    />
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        onClick={handleComment}
+                        disabled={commenting || !commentText.trim()}
+                        className="flex items-center gap-1.5 rounded-full bg-noor-yellow px-4 py-2 text-xs font-bold text-noor-navy transition hover:brightness-105 disabled:opacity-50"
+                      >
+                        {commenting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                        ارسال نظر
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="mb-4 rounded-xl bg-muted/20 p-3 text-center text-xs text-muted-foreground">
+                  برای نظر دادن، ابتدا وارد شوید
+                </p>
+              )}
+
+              <div className="space-y-3">
+                {comments.length === 0 ? (
+                  <p className="text-center text-xs text-muted-foreground py-6">
+                    هنوز نظری ثبت نشده — اولین نفر باشید!
+                  </p>
+                ) : (
+                  comments.map((c) => (
+                    <motion.div
+                      key={c.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex gap-3 rounded-2xl bg-card p-4"
+                    >
+                      <NoorAvatar name={c.userName} color={c.avatarColor} avatarUrl={c.avatarUrl} size="sm" />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-noor-navy dark:text-white">{c.userName}</span>
+                          <span className="text-[10px] text-muted-foreground">{formatTime(c.createdAt)}</span>
+                        </div>
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground dark:text-white/80">{c.text}</p>
+                      </div>
+                    </motion.div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </article>
+          </motion.div>
+        </div>
       </div>
     );
   }
 
-  // ============================================================
-  // BLOG HOME / CATALOG VIEW (Mockup _7)
-  // ============================================================
+  // === BLOG LIST VIEW ===
   return (
-    <div className="w-full flex flex-col gap-6" dir="rtl">
-      {/* Blog Hero Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-2xl bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center shadow-md">
-            <span className="material-symbols-outlined text-[26px]">article</span>
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
-                بلاگ و یادداشت‌های منافسه
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary text-xs font-bold tabular-nums">
-                {posts.length} یادداشت
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              یادداشت‌ها، نکات فنی تجوید و الحان، و تجربیات زیسته اساتید و قاریان منافسه
-            </p>
-          </div>
+    <div className="min-h-[calc(100vh-4rem)] bg-noor-hero">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        <div className="mb-4">
+          <BackButtons />
         </div>
 
-        {/* Search */}
-        <div className="flex items-center gap-2 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/40 px-4 py-2 text-xs">
-          <span className="material-symbols-outlined text-[18px] text-light-on-surface-variant">search</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="جستجو در مقالات..."
-            className="bg-transparent border-none text-xs focus:outline-hidden"
-          />
-        </div>
-      </div>
+        {/* AD: Leaderboard — بالای صفحه بلاگ */}
+        <AdBanner slot="blog-top" size="leaderboard" className="mb-4" />
 
-      {/* Categories Filter Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        {CATEGORIES.map((cat) => {
-          const active = filter === cat.key;
-          return (
-            <button
-              key={cat.key}
-              type="button"
-              onClick={() => setFilter(cat.key)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                active
-                  ? "bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary shadow-sm"
-                  : "bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80 text-light-on-surface-variant hover:bg-light-surface-container-low border border-light-outline-variant/30"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">{cat.icon}</span>
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 text-center"
+        >
+          <NoorBadge variant="coral" icon={<Sparkles className="h-3 w-3" />}>
+            یادداشت‌ها و تجربه‌های منافسه
+          </NoorBadge>
+          <h1 className="mt-3 text-3xl font-extrabold text-noor-navy dark:text-white">
+            بلاگ منافسه
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            ایده‌ها، تجربه‌ها و داستان‌های کاربران — همراه با شما
+          </p>
+        </motion.div>
 
-      {/* Featured Article + Most Read (2-Column Hero Grid) */}
-      {featuredPost && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Main Editorial Spotlight Card (8 cols) */}
-          <div className="lg:col-span-8 rounded-3xl bg-gradient-to-br from-light-primary via-light-primary-container to-emerald-900 text-light-on-primary p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-md relative overflow-hidden">
-            {/* Ambient gold glow */}
-            <div className="pointer-events-none absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-accent/20 blur-2xl" />
-
-            <div className="relative z-10 flex flex-col gap-4">
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold leading-tight flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px]">star</span>
-                  یادداشت برگزیده
-                </span>
-                <span className="text-xs text-turquoise-soft">
-                  {formatDate(featuredPost.createdAt)}
-                </span>
-              </div>
-
-              <h2 className="font-headline text-xl sm:text-3xl font-bold leading-snug">
-                {featuredPost.title}
-              </h2>
-
-              <p className="text-xs sm:text-sm text-turquoise-mist/90 leading-relaxed max-w-2xl">
-                {featuredPost.excerpt}
-              </p>
+        {/* Search + category — نوار منسجم */}
+        <NoorCard className="mb-6 noor-card-sky">
+          <div className="grid gap-3 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <FilterSearch
+                value={search}
+                onChange={setSearch}
+                placeholder="جستجو در بلاگ…"
+              />
             </div>
-
-            <div className="relative z-10 flex items-center justify-between pt-4 border-t border-white/15">
-              <span className="text-xs text-turquoise-soft flex items-center gap-1">
-                <span className="material-symbols-outlined text-[16px]">schedule</span>
-                {readingTime(featuredPost.content || featuredPost.excerpt)}
-              </span>
-
+            <div className="flex flex-wrap items-center gap-1.5 md:col-span-7 md:justify-end">
               <button
-                type="button"
-                onClick={() => setSelectedPost(featuredPost)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-primary font-bold text-xs sm:text-sm hover:bg-turquoise-soft transition-colors shadow-sm"
+                onClick={() => setFilter("all")}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  filter === "all"
+                    ? "bg-noor-navy text-white"
+                    : "bg-white/70 text-noor-navy hover:bg-white dark:bg-white/10 dark:text-white"
+                }`}
               >
-                <span>مطالعه یادداشت</span>
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+                همه
               </button>
-            </div>
-          </div>
-
-          {/* Most Read Sidebar Card (4 cols) */}
-          <div className="lg:col-span-4 rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-5 flex flex-col gap-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="font-title text-sm font-bold text-light-on-surface dark:text-dark-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-accent">trending_up</span>
-                پربازدیدترین یادداشت‌ها
-              </h3>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              {posts.slice(0, 4).map((p, idx) => (
+              {Object.entries(CATEGORY_META).map(([key, meta]) => (
                 <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedPost(p)}
-                  className="flex items-center gap-3 p-2.5 rounded-xl bg-light-surface-container-low/60 dark:bg-dark-surface-container-high/60 hover:bg-turquoise-soft/40 transition-colors text-right"
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    filter === key
+                      ? "bg-noor-navy text-white"
+                      : "bg-white/70 text-noor-navy hover:bg-white dark:bg-white/10 dark:text-white"
+                  }`}
                 >
-                  <span className="w-7 h-7 rounded-lg bg-light-primary text-light-on-primary text-xs font-bold flex items-center justify-center shrink-0">
-                    {(idx + 1).toLocaleString("fa-IR")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-                      {p.title}
-                    </p>
-                    <span className="text-[10px] text-light-on-surface-variant">
-                      {p.views.toLocaleString("fa-IR")} بازدید
-                    </span>
-                  </div>
+                  <span style={{ color: filter === key ? meta.color : undefined }}>{meta.icon}</span>
+                  {meta.label}
                 </button>
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </NoorCard>
 
-      {/* Grid of Remaining Articles */}
-      <div className="flex flex-col gap-4 mt-2">
-        <h3 className="font-title text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-          تازه‌ترین مقالات و یادداشت‌ها
-        </h3>
-
+                {/* Posts */}
         {loading ? (
-          <div className="p-12 text-center text-xs text-light-on-surface-variant">
-            در حال بارگذاری مقالات...
+          <div className="grid place-items-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-noor-yellow" />
           </div>
-        ) : restPosts.length === 0 ? (
-          <div className="rounded-3xl bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-10 text-center flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary flex items-center justify-center">
-              <span className="material-symbols-outlined text-[26px]">auto_stories</span>
-            </div>
-            <p className="font-title text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-              مقاله‌ای برای نمایش وجود ندارد
-            </p>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
-              در این دسته‌بندی هنوز یادداشتی منتشر نشده است. به‌زودی مطالب جدید آموزشی و تجویدی اضافه می‌شود.
+        ) : filteredPosts.length === 0 ? (
+          <div className="rounded-3xl bg-card p-10 text-center">
+            <motion.div
+              animate={{ y: [0, -8, 0] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-noor-sky/20"
+            >
+              <BookOpen className="h-10 w-10 text-noor-sky" />
+            </motion.div>
+            <h3 className="font-display text-xl text-noor-navy dark:text-white">
+              هنوز پستی منتشر نشده
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              به‌زودی مطالب جدید در این بخش منتشر می‌شود
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {restPosts.map((post) => (
-              <div
-                key={post.id}
-                onClick={() => setSelectedPost(post)}
-                className="cursor-pointer rounded-2xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-5 flex flex-col justify-between gap-4 hover:border-turquoise-glow/40 hover:-translate-y-0.5 transition-all shadow-xs"
+          <>
+            {/* Featured post (first) — large card */}
+            {featuredPost && !search && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -4 }}
+                onClick={() => setSelectedPost(featuredPost)}
+                className={`mb-6 cursor-pointer overflow-hidden rounded-3xl ${CATEGORY_META[featuredPost.category]?.card || "noor-card-yellow"}`}
               >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary text-[11px] font-bold">
-                      {CATEGORIES.find((c) => c.key === post.category)?.label || "عمومی"}
-                    </span>
-                    <span className="text-[10px] text-light-on-surface-variant">
-                      {formatDate(post.createdAt)}
-                    </span>
+                <div className="flex flex-col sm:flex-row">
+                  {/* Image */}
+                  {featuredPost.imageUrl && (
+                    <div className="shrink-0 overflow-hidden sm:w-1/2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={featuredPost.imageUrl} alt={featuredPost.title} className="h-48 w-full object-cover sm:h-full" />
+                    </div>
+                  )}
+                  {/* Content */}
+                  <div className="flex-1 p-5">
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="rounded-full bg-noor-coral/20 px-2.5 py-0.5 text-[10px] font-bold text-noor-coral">
+                        ⭐ ویژه
+                      </span>
+                      <span
+                        className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-noor-navy"
+                        style={{ background: `${CATEGORY_META[featuredPost.category]?.color}33` }}
+                      >
+                        {CATEGORY_META[featuredPost.category]?.icon}
+                        {CATEGORY_META[featuredPost.category]?.label}
+                      </span>
+                    </div>
+                    <h2 className="mb-2 text-xl font-bold leading-snug text-noor-navy dark:text-white">
+                      {featuredPost.title}
+                    </h2>
+                    <p className="mb-3 line-clamp-3 text-sm text-muted-foreground">
+                      {featuredPost.excerpt}
+                    </p>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatTime(featuredPost.createdAt)}</span>
+                      <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{featuredPost.likes.toLocaleString("fa-IR")}</span>
+                      <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3" />{(featuredPost.commentCount ?? 0).toLocaleString("fa-IR")}</span>
+                      <span className="flex items-center gap-1"><Eye className="h-3 w-3" />{featuredPost.views.toLocaleString("fa-IR")}</span>
+                    </div>
                   </div>
-
-                  <h4 className="font-title text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface leading-snug line-clamp-2">
-                    {post.title}
-                  </h4>
-
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-3 leading-relaxed">
-                    {post.excerpt}
-                  </p>
                 </div>
+              </motion.div>
+            )}
 
-                <div className="flex items-center justify-between pt-3 border-t border-light-outline-variant/20 dark:border-dark-outline-variant/20 text-[11px] text-light-on-surface-variant">
-                  <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">thumb_up</span>
-                    {post.likes.toLocaleString("fa-IR")}
-                  </span>
-                  <span className="flex items-center gap-1 text-light-primary dark:text-dark-primary font-bold">
-                    <span>مطالعه</span>
-                    <span className="material-symbols-outlined text-[14px]">arrow_back</span>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+            {/* Rest posts — grid */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AnimatePresence mode="popLayout">
+                {(search ? filteredPosts : restPosts).map((post, i) => {
+                  const meta = CATEGORY_META[post.category] || CATEGORY_META.general;
+                  return (
+                    <motion.div
+                      key={post.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ delay: i * 0.05, type: "spring", stiffness: 300, damping: 25 }}
+                      whileHover={{ y: -4 }}
+                      onClick={() => setSelectedPost(post)}
+                      className={`cursor-pointer overflow-hidden rounded-3xl ${meta.card}`}
+                    >
+                      {/* Image */}
+                      {post.imageUrl && (
+                        <div className="overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={post.imageUrl} alt={post.title} className="h-36 w-full object-cover transition hover:scale-105" />
+                        </div>
+                      )}
+                      <div className="p-4">
+                        {/* Category + time */}
+                        <div className="mb-2 flex items-center justify-between">
+                          <span
+                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold text-noor-navy"
+                            style={{ background: `${meta.color}33` }}
+                          >
+                            {meta.icon}
+                            {meta.label}
+                          </span>
+                          <span className="text-[9px] text-muted-foreground">{formatTime(post.createdAt)}</span>
+                        </div>
+
+                        {/* Title */}
+                        <h3 className="mb-2 text-base font-bold leading-snug text-noor-navy dark:text-white">
+                          {post.title}
+                        </h3>
+
+                        {/* Excerpt */}
+                        <p className="mb-3 line-clamp-2 text-xs text-muted-foreground">
+                          {post.excerpt}
+                        </p>
+
+                        {/* Stats */}
+                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                          <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{post.likes.toLocaleString("fa-IR")}</span>
+                          <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3" />{(post.commentCount ?? 0).toLocaleString("fa-IR")}</span>
+                          <span className="flex items-center gap-1"><Eye className="h-3 w-3" />{post.views.toLocaleString("fa-IR")}</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+
+            {/* AD: Medium Rectangle — پایین لیست پست‌ها */}
+            <div className="mt-8">
+              <AdBanner slot="blog-mid" size="rectangle" />
+            </div>
+          </>
         )}
       </div>
     </div>

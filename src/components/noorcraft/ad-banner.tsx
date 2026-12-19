@@ -60,53 +60,58 @@ function normalizeAd(api: ApiAd): AdItem {
 // Theme → gradient classes (matches NoorCard palette)
 const THEME_GRADIENTS: Record<AdTheme, string> = {
   yellow:
-    "from-light-secondary-container/25 via-light-surface-container-lowest/90 to-light-surface-container-low/80 dark:from-amber-950/35 dark:via-dark-surface-container/90 dark:to-dark-surface-container-low border-accent/35",
+    "from-noor-yellow/30 via-noor-yellow/10 to-transparent border-noor-yellow/30",
   coral:
-    "from-light-tertiary-container/15 via-light-surface-container-lowest/90 to-light-surface-container-low/80 dark:from-rose-950/35 dark:via-dark-surface-container/90 dark:to-dark-surface-container-low border-light-tertiary/30",
-  sky: "from-turquoise-soft/60 via-light-surface-container-lowest/90 to-light-surface-container-low/80 dark:from-emerald-950/40 dark:via-dark-surface-container/90 dark:to-dark-surface-container-low border-turquoise-glow/30",
+    "from-noor-coral/30 via-noor-coral/10 to-transparent border-noor-coral/30",
+  sky: "from-noor-sky/30 via-noor-sky/10 to-transparent border-noor-sky/30",
   green:
-    "from-turquoise-soft/70 via-light-surface-container-lowest/90 to-light-surface-container-low/80 dark:from-emerald-950/45 dark:via-dark-surface-container/90 dark:to-dark-surface-container-low border-light-primary/30",
+    "from-noor-green/30 via-noor-green/10 to-transparent border-noor-green/30",
   rainbow:
-    "from-turquoise-soft/50 via-light-secondary-container/20 to-light-surface-container-lowest/90 dark:from-emerald-950/35 dark:via-amber-950/20 dark:to-dark-surface-container border-accent/35",
-  navy: "from-light-primary/15 via-light-surface-container-lowest/90 to-light-surface-container-low/80 dark:from-emerald-950/45 dark:via-dark-surface-container/90 dark:to-dark-surface-container-low border-light-primary/30",
+    "from-noor-yellow/25 via-noor-coral/15 to-noor-sky/10 border-noor-yellow/40",
+  navy: "from-noor-navy/30 via-noor-navy/10 to-transparent border-noor-navy/30",
 };
 
 const THEME_ACCENT: Record<AdTheme, string> = {
-  yellow: "#FFBD67",
-  coral: "#FFB2B8",
-  sky: "#86D89C",
-  green: "#86D89C",
-  rainbow: "#FFBD67",
-  navy: "#86D89C",
+  yellow: "#FFD700",
+  coral: "#FF7F7F",
+  sky: "#87CEEB",
+  green: "#7CFC00",
+  rainbow: "#FFD700",
+  navy: "#0d1230",
 };
 
 const SIZE_DIMENSIONS: Record<
   AdSize,
   { className: string; containerClassName: string; layout: "horizontal" | "vertical" | "square" | "sidebar" }
 > = {
+  // Leaderboard — full-width on desktop, mobile banner on phone
   leaderboard: {
-    className: "min-h-[84px]",
-    containerClassName: "w-full",
+    className: "min-h-[90px] sm:min-h-[90px]",
+    containerClassName: "max-w-[728px] mx-auto",
     layout: "horizontal",
   },
+  // Medium rectangle — 300×250
   rectangle: {
-    className: "min-h-[120px]",
-    containerClassName: "w-full",
-    layout: "horizontal",
+    className: "min-h-[250px] max-w-[300px]",
+    containerClassName: "mx-auto",
+    layout: "square",
   },
+  // Half page — 300×600, sticky sidebar
   halfpage: {
-    className: "min-h-[420px] max-w-[340px]",
-    containerClassName: "mx-auto w-full",
+    className: "min-h-[600px] max-w-[300px]",
+    containerClassName: "mx-auto",
     layout: "sidebar",
   },
+  // Billboard — large top/bottom banner
   billboard: {
-    className: "min-h-[110px]",
-    containerClassName: "w-full",
+    className: "min-h-[250px] sm:min-h-[250px]",
+    containerClassName: "max-w-[970px] mx-auto",
     layout: "horizontal",
   },
+  // Inline — slim full-width, between sections
   inline: {
-    className: "min-h-[84px]",
-    containerClassName: "w-full",
+    className: "min-h-[100px]",
+    containerClassName: "max-w-5xl mx-auto",
     layout: "horizontal",
   },
 };
@@ -208,25 +213,27 @@ function AdLink({
       whileTap={{ scale: 0.99 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "group relative flex overflow-hidden rounded-2xl border bg-gradient-to-br p-4 transition-all shadow-xs",
+        "group relative flex overflow-hidden rounded-2xl border-2 bg-gradient-to-br p-4 transition-all",
         gradient,
         dims.className,
+        // layout-specific flex direction
         dims.layout === "horizontal" && "flex-row items-center gap-4",
         dims.layout === "square" && "flex-col justify-between gap-3",
         dims.layout === "sidebar" && "flex-col gap-4",
+        // size-specific
         size === "inline" && "flex-row items-center gap-3",
       )}
       style={{ ["--ad-accent" as any]: accent }}
     >
       {/* "تبلیغ" label — small, transparent, top-right corner */}
-      <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[9px] font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant backdrop-blur">
+      <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/20 px-2 py-0.5 text-[9px] font-bold text-white/70 backdrop-blur">
         تبلیغ
       </span>
 
       {/* Badge (optional) — top-left corner */}
       {ad.badge && (
         <span
-          className="absolute left-2 top-2 flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[9px] font-bold text-emerald-950 shadow-xs"
+          className="absolute left-2 top-2 flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[9px] font-bold text-noor-navy shadow-sm"
           style={{ background: accent }}
         >
           <Star className="h-2.5 w-2.5 fill-current" />
@@ -239,10 +246,10 @@ function AdLink({
         <>
           <AdIcon ad={ad} accent={accent} />
           <div className="min-w-0 flex-1">
-            <h4 className="truncate font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface sm:text-base">
+            <h4 className="truncate font-display text-sm font-bold text-noor-navy dark:text-white sm:text-base">
               {ad.title}
             </h4>
-            <p className="mt-0.5 line-clamp-1 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant sm:text-sm">
+            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground sm:text-sm">
               {ad.description}
             </p>
           </div>

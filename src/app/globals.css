@@ -37,30 +37,6 @@
   font-display: swap;
   src: url('/fonts/amiri-quran.ttf') format('truetype');
 }
-@font-face {
-  font-family: 'Material Symbols Outlined';
-  font-style: normal;
-  font-weight: 100 700;
-  font-display: swap;
-  src: url('/fonts/material-symbols-outlined.woff2') format('woff2');
-}
-
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: 'liga';
-  -webkit-font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -102,101 +78,13 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  /* Monafaseh Emerald & Gold Design System Tokens */
-  --color-accent: #B47B2B;
-  --color-turquoise-glow: #16A34A;
-  --color-turquoise-soft: #DCFCE7;
-  --color-turquoise-mist: #F0FDF4;
-  --color-success: #146C3B;
-  --color-on-success: #FFFFFF;
-  --color-warning: #B45309;
-  --color-on-warning: #FFFFFF;
-
-  --color-light-primary: #005229;
-  --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #146C3B;
-  --color-light-on-primary-container: #FFFFFF;
-  --color-light-secondary: #855400;
-  --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #FFBD67;
-  --color-light-on-secondary-container: #462A00;
-  --color-light-tertiary: #7A2C38;
-  --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #98434E;
-  --color-light-on-tertiary-container: #FFFFFF;
-  --color-light-error: #BA1A1A;
-  --color-light-on-error: #FFFFFF;
-  --color-light-error-container: #FFDAD6;
-  --color-light-on-error-container: #93000A;
-  --color-light-background: #FAFDFB;
-  --color-light-on-background: #161D1A;
-  --color-light-surface: #FAFDFB;
-  --color-light-surface-dim: #D5DCD7;
-  --color-light-surface-bright: #FFFFFF;
-  --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #F1F8F3;
-  --color-light-surface-container: #E9F3EC;
-  --color-light-surface-container-high: #E2EDE6;
-  --color-light-surface-container-highest: #DBE7DF;
-  --color-light-on-surface: #161D1A;
-  --color-light-surface-variant: #DBE5D9;
-  --color-light-on-surface-variant: #3F4940;
-  --color-light-outline: #6F7A70;
-  --color-light-outline-variant: #BFC9BE;
-  --color-light-inverse-surface: #2B322F;
-  --color-light-inverse-on-surface: #ECF2ED;
-  --color-light-inverse-primary: #86D89C;
-
-  --color-dark-primary: #86D89C;
-  --color-dark-on-primary: #00391B;
-  --color-dark-primary-container: #146C3B;
-  --color-dark-on-primary-container: #97EAAD;
-  --color-dark-secondary: #FCBA64;
-  --color-dark-on-secondary: #462A00;
-  --color-dark-secondary-container: #855400;
-  --color-dark-on-secondary-container: #FFD09A;
-  --color-dark-tertiary: #FFB2B8;
-  --color-dark-on-tertiary: #5D1523;
-  --color-dark-tertiary-container: #98434E;
-  --color-dark-on-tertiary-container: #FFCCCF;
-  --color-dark-error: #FFB4AB;
-  --color-dark-on-error: #690005;
-  --color-dark-error-container: #93000A;
-  --color-dark-on-error-container: #FFDAD6;
-  --color-dark-background: #0E1512;
-  --color-dark-on-background: #DDE4DF;
-  --color-dark-surface: #0E1512;
-  --color-dark-surface-dim: #0E1512;
-  --color-dark-surface-bright: #343B37;
-  --color-dark-surface-container-lowest: #09100D;
-  --color-dark-surface-container-low: #161D1A;
-  --color-dark-surface-container: #1A211E;
-  --color-dark-surface-container-high: #252B28;
-  --color-dark-surface-container-highest: #2F3633;
-  --color-dark-on-surface: #DDE4DF;
-  --color-dark-surface-variant: #3F4940;
-  --color-dark-on-surface-variant: #BFC9BE;
-  --color-dark-outline: #899389;
-  --color-dark-outline-variant: #3F4940;
-  --color-dark-inverse-surface: #DDE4DF;
-  --color-dark-inverse-on-surface: #2B322F;
-  --color-dark-inverse-primary: #146C3B;
-
-  --spacing-gutter-xs: 4px;
-  --spacing-gutter-sm: 8px;
-  --spacing-gutter-md: 12px;
-  --spacing-gutter-lg: 16px;
-  --spacing-gutter-xl: 24px;
-  --spacing-section: 48px;
-  --spacing-page-margin: 24px;
-
-  /* NoorCraft brand legacy support */
-  --color-noor-sky: #86D89C;
-  --color-noor-yellow: #B47B2B;
-  --color-noor-coral: #98434E;
-  --color-noor-green: #146C3B;
+  /* NoorCraft brand colors */
+  --color-noor-sky: #87CEEB;
+  --color-noor-yellow: #FFD700;
+  --color-noor-coral: #FF7F7F;
+  --color-noor-green: #7CFC00;
   --color-noor-white: #FFFFFF;
-  --color-noor-navy: #005229;
+  --color-noor-navy: #191970;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -207,74 +95,74 @@
 :root {
   --radius: 0.875rem;
   color-scheme: light;
-  /* Monafaseh Emerald & Gold Light Theme */
-  --background: #FAFDFB;
-  --foreground: #161D1A;
-  --card: #FFFFFF;
-  --card-foreground: #161D1A;
-  --popover: #FFFFFF;
-  --popover-foreground: #161D1A;
-  --primary: #005229;
-  --primary-foreground: #FFFFFF;
-  --secondary: #E9F3EC;
-  --secondary-foreground: #161D1A;
-  --muted: #F1F8F3;
-  --muted-foreground: #3F4940;
-  --accent: #B47B2B;
-  --accent-foreground: #FFFFFF;
-  --destructive: #BA1A1A;
-  --border: #BFC9BE;
-  --input: #BFC9BE;
-  --ring: #16A34A;
-  --chart-1: #005229;
-  --chart-2: #B47B2B;
-  --chart-3: #146C3B;
-  --chart-4: #16A34A;
-  --chart-5: #855400;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #161D1A;
-  --sidebar-primary: #005229;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E9F3EC;
-  --sidebar-accent-foreground: #161D1A;
-  --sidebar-border: #BFC9BE;
-  --sidebar-ring: #16A34A;
+  /* تم روشن «کاغذ مصحف» — کرم گرم با طلایی سوخته */
+  --background: #fdf9ef;
+  --foreground: #2a2110;
+  --card: #fffdf7;
+  --card-foreground: #2a2110;
+  --popover: #fffdf7;
+  --popover-foreground: #2a2110;
+  --primary: #FFD700;
+  --primary-foreground: #4a3400;
+  --secondary: #f3ead6;
+  --secondary-foreground: #5a4300;
+  --muted: #f3ead6;
+  --muted-foreground: #7a6a45;
+  --accent: #87CEEB;
+  --accent-foreground: #123243;
+  --destructive: #e05555;
+  --border: #d9c39a;
+  --input: #d9c39a;
+  --ring: #d9a900;
+  --chart-1: #87CEEB;
+  --chart-2: #FFD700;
+  --chart-3: #FF7F7F;
+  --chart-4: #7CFC00;
+  --chart-5: #5a4300;
+  --sidebar: #fffdf7;
+  --sidebar-foreground: #2a2110;
+  --sidebar-primary: #FFD700;
+  --sidebar-primary-foreground: #4a3400;
+  --sidebar-accent: #f3ead6;
+  --sidebar-accent-foreground: #5a4300;
+  --sidebar-border: #e5d9bd;
+  --sidebar-ring: #d9a900;
 }
 
 .dark {
-  /* Monafaseh Emerald & Gold Dark Theme */
+  /* تم تیره «شب محض» — خنثی و تخت، بدون هیچ هاله/درخشش طلایی */
   color-scheme: dark;
-  --background: #0E1512;
-  --foreground: #DDE4DF;
-  --card: #161D1A;
-  --card-foreground: #DDE4DF;
-  --popover: #161D1A;
-  --popover-foreground: #DDE4DF;
-  --primary: #86D89C;
-  --primary-foreground: #00391B;
-  --secondary: #1A211E;
-  --secondary-foreground: #DDE4DF;
-  --muted: #1A211E;
-  --muted-foreground: #BFC9BE;
-  --accent: #FCBA64;
-  --accent-foreground: #462A00;
-  --destructive: #FFB4AB;
-  --border: #3F4940;
-  --input: #3F4940;
-  --ring: #86D89C;
-  --chart-1: #86D89C;
-  --chart-2: #FCBA64;
-  --chart-3: #146C3B;
-  --chart-4: #16A34A;
-  --chart-5: #FFBD67;
-  --sidebar: #161D1A;
-  --sidebar-foreground: #DDE4DF;
-  --sidebar-primary: #86D89C;
-  --sidebar-primary-foreground: #00391B;
-  --sidebar-accent: #1A211E;
-  --sidebar-accent-foreground: #DDE4DF;
-  --sidebar-border: #3F4940;
-  --sidebar-ring: #86D89C;
+  --background: #08080a;
+  --foreground: #f4f4f6;
+  --card: #101013;
+  --card-foreground: #f4f4f6;
+  --popover: #101013;
+  --popover-foreground: #f4f4f6;
+  --primary: #e8c766;
+  --primary-foreground: #17130a;
+  --secondary: #17171b;
+  --secondary-foreground: #f4f4f6;
+  --muted: #17171b;
+  --muted-foreground: #9a9aa5;
+  --accent: #1e1e24;
+  --accent-foreground: #f4f4f6;
+  --destructive: #e56969;
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #8f8f9c;
+  --chart-1: #e8c766;
+  --chart-2: #9a9aa5;
+  --chart-3: #e56969;
+  --chart-4: #7fd17f;
+  --chart-5: #f4f4f6;
+  --sidebar: #101013;
+  --sidebar-foreground: #f4f4f6;
+  --sidebar-primary: #e8c766;
+  --sidebar-primary-foreground: #17130a;
+  --sidebar-accent: #17171b;
+  --sidebar-accent-foreground: #f4f4f6;
+  --sidebar-border: rgba(255, 255, 255, 0.10);
+  --sidebar-ring: #8f8f9c;
 }
 
 @layer base {

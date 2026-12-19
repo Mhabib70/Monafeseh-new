@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   TrendingUp,
@@ -136,7 +136,7 @@ export function AdAnalytics() {
     }
   };
 
-  useEffect(() => {
+  useMemo(() => {
     fetchAnalytics(days);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days]);

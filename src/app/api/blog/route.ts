@@ -7,8 +7,9 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category") || "all";
+    const user = await getCurrentUser();
 
-    const where: any = { isPublished: true };
+    const where: any = user?.role === "admin" ? {} : { isPublished: true };
     if (category !== "all") where.category = category;
 
     const posts = await db.blogPost.findMany({
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
       likes: p.likes,
       dislikes: p.dislikes,
       commentCount: p._count.comments,
+      isPublished: p.isPublished,
       createdAt: p.createdAt.getTime(),
     }));
 

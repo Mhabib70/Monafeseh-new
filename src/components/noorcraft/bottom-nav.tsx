@@ -1,9 +1,17 @@
 "use client";
 
+// ============================================================
+// نوار ناوبری پایین — قلب حس اپلیکیشن در موبایل
+// ۵ تب هم‌اندازه (خانه/محافل/چالش/پنل/پروفایل) · هایلایت طلایی · هپتیک · safe-area
+// تشکیل محفل از کارت «محفل من» در فید و کاشی «تشکیل محفل» پنل در دسترس است
+// ============================================================
+
 import { useNoorStore } from "@/store/noor-store";
-import type { ViewName } from "@/lib/noorcraft/types";
+import { cn } from "@/lib/utils";
+import { IconHome, IconMic, IconSwords, IconUser, IconDashboard } from "./app-icons";
 
 function tap() {
+  // هپتیک خیلی کوتاه — در iOS بی‌اثر، در اندروید لطیف
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try {
       navigator.vibrate(8);
@@ -17,65 +25,49 @@ export function BottomNav() {
   const setView = useNoorStore((s) => s.setView);
   const setProfileUserId = useNoorStore((s) => s.setProfileUserId);
 
-  const go = (v: ViewName) => {
+  if (!user) return null;
+
+  const go = (v: Parameters<typeof setView>[0]) => {
     tap();
-    if (v === "profile") setProfileUserId(null);
+    if (v === "profile") setProfileUserId(null); // پروفایل خود کاربر
     setView(v);
   };
 
-  const isCurrent = (v: ViewName) => {
-    if (v === "dashboard" && (view === "dashboard" || view === "landing" || view === "feed")) return true;
-    if (v === "lounge" && (view === "lounge" || view === "lounge-room")) return true;
-    if (v === "sessions" && (view === "sessions" || view === "session-room")) return true;
-    return view === v;
-  };
-
-  const items: { key: string; label: string; icon: string; view: ViewName }[] = [
-    { key: "home", label: "خانه", icon: "grid_view", view: user ? "dashboard" : "landing" },
-    { key: "sessions", label: "محافل", icon: "podcasts", view: "sessions" },
-    { key: "challenge", label: "چالش", icon: "emoji_events", view: user ? "challenge" : "auth" },
-    { key: "lounge", label: "تالار", icon: "forum", view: user ? "lounge" : "auth" },
-    { key: "profile", label: "پروفایل", icon: "person", view: user ? "profile" : "auth" },
+  const items = [
+    { key: "feed", label: "خانه", icon: <IconHome size={23} />, view: "feed" as const },
+    { key: "sessions", label: "محافل", icon: <IconMic size={23} />, view: "sessions" as const },
+    { key: "challenge", label: "چالش", icon: <IconSwords size={23} />, view: "challenge" as const },
+    { key: "panel", label: "پنل", icon: <IconDashboard size={23} />, view: "dashboard" as const },
+    { key: "profile", label: "پروفایل", icon: <IconUser size={23} />, view: "profile" as const },
   ];
 
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
-      aria-label="ناوبری اصلی موبایل"
-    >
-      <div className="bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 px-3 pt-1.5 pb-safe backdrop-blur-lg shadow-lg">
+    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="ناوبری اصلی">
+      <div className="glass-panel border-t border-noor-navy/10 dark:border-white/10 px-2 pt-1.5 pb-safe">
         <div className="mx-auto flex max-w-md items-center justify-around">
-          {items.map((it) => {
-            const active = isCurrent(it.view);
-            return (
-              <button
-                key={it.key}
-                type="button"
-                onClick={() => go(it.view)}
-                aria-label={it.label}
-                aria-current={active ? "page" : undefined}
-                className={`flex w-16 flex-col items-center gap-1 rounded-xl py-1 transition-all ${
-                  active
-                    ? "text-light-primary dark:text-dark-primary font-bold scale-105"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
-                }`}
-              >
-                <span
-                  className="material-symbols-outlined text-[22px]"
-                  style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }}
-                  aria-hidden="true"
-                >
-                  {it.icon}
-                </span>
-                <span className="text-[10px] leading-none">{it.label}</span>
-                <span
-                  className={`h-1 w-1 rounded-full transition-opacity ${
-                    active ? "bg-light-primary dark:bg-dark-primary opacity-100" : "opacity-0"
-                  }`}
-                />
-              </button>
-            );
-          })}
+          {items.map((it) => (
+            <button
+              key={it.key}
+              onClick={() => go(it.view)}
+              aria-label={it.label}
+              aria-current={view === it.view ? "page" : undefined}
+              className={cn(
+                "flex w-16 flex-col items-center gap-1 rounded-xl py-1 transition-colors",
+                view === it.view
+                  ? "text-noor-navy dark:text-noor-yellow"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {it.icon}
+              <span className="text-[9.5px] font-bold leading-none">{it.label}</span>
+              <span
+                className={cn(
+                  "h-1 w-1 rounded-full transition-opacity",
+                  view === it.view ? "bg-current opacity-100" : "opacity-0",
+                )}
+              />
+            </button>
+          ))}
         </div>
       </div>
     </nav>

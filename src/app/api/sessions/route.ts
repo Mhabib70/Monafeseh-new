@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { db } from "@/lib/db";
+import { formatSession } from "@/lib/session-format";
 
 // GET /api/sessions — لیست محافل‌ها
 export async function GET(request: NextRequest) {
@@ -64,29 +65,7 @@ export async function GET(request: NextRequest) {
       orderBy: { startedAt: "desc" },
     });
 
-    const formatted = sessions.map((s) => ({
-      id: s.id,
-      title: s.title,
-      hostId: s.hostId,
-      hostName: s.host.fullName,
-      hostAvatarColor: s.host.avatarColor,
-      hostAvatarUrl: s.host.avatarUrl,
-      hostGender: s.host.gender,
-      recitationType: s.recitationType,
-      reciterNationality: s.reciterNationality,
-      favoriteReciter: s.favoriteReciter,
-      surah: s.surah,
-      capacity: s.capacity,
-      attendees: s.participants.length,
-      status: s.status,
-      passwordProtected: s.passwordProtected,
-      genderRestriction: s.genderRestriction,
-      startedAt: s.startedAt.getTime(),
-      jitsiRoom: s.jitsiRoom,
-      description: s.description,
-    }));
-
-    return NextResponse.json({ ok: true, sessions: formatted });
+    return NextResponse.json({ ok: true, sessions: sessions.map(formatSession) });
   } catch (error) {
     console.error("Sessions fetch error:", error);
     return NextResponse.json(
@@ -117,9 +96,11 @@ export async function POST(request: NextRequest) {
       surah,
       capacity,
       isPrivate,
+      passwordProtected,
       password,
       genderRestriction,
     } = body;
+    const privateSession = Boolean(isPrivate ?? passwordProtected);
 
     if (!title || !recitationType) {
       return NextResponse.json(
@@ -128,11 +109,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Force gender restriction based on host's gender — NO MIXED SESSIONS
-    const effectiveGender = genderRestriction || user.gender || "male";
-    if (effectiveGender !== "male" && effectiveGender !== "female") {
+    const effectiveGender = genderRestriction || user.gender || "all";
+    if (!["all", "male", "female"].includes(effectiveGender)) {
       return NextResponse.json(
-        { ok: false, error: "محفل باید برای آقایان یا بانوان باشد" },
+        { ok: false, error: "محدوده جنسیت محفل معتبر نیست" },
+        { status: 400 },
+      );
+    }
+    if (privateSession && !password) {
+      return NextResponse.json(
+        { ok: false, error: "برای محفل خصوصی رمز عبور لازم است" },
         { status: 400 },
       );
     }
@@ -150,9 +136,9 @@ export async function POST(request: NextRequest) {
         favoriteReciter,
         surah,
         capacity: capacity || 10,
-        status: isPrivate ? "private" : "open",
-        passwordProtected: isPrivate || false,
-        password: isPrivate ? password : null,
+        status: privateSession ? "private" : "open",
+        passwordProtected: privateSession,
+        password: privateSession ? password : null,
         genderRestriction: effectiveGender,
         jitsiRoom,
       },
@@ -166,11 +152,23 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const session = formatSession({
+      ...newSession,
+      host: {
+        fullName: user.fullName,
+        avatarColor: user.avatarColor,
+        avatarUrl: user.avatarUrl,
+        gender: user.gender,
+      },
+      participants: [{ id: user.id }],
+    });
+
     return NextResponse.json({
       ok: true,
       sessionId: newSession.id,
       jitsiRoom,
       genderRestriction: effectiveGender,
+      session,
     });
   } catch (error) {
     console.error("Session create error:", error);

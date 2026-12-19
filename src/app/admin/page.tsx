@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AdminView } from "@/components/noorcraft/views/admin-view";
 import { NoorButton } from "@/components/noorcraft/noor-button";
 import { Loader2, Shield, Lock } from "lucide-react";
+import { installAuthTokenBridge, saveAuthToken } from "@/lib/client-token";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function AdminPage() {
   useEffect(() => {
     async function checkAdmin() {
       try {
+        installAuthTokenBridge();
         const res = await fetch("/api/auth/me");
         const data = await res.json();
         if (data.ok && data.user?.role === "admin") {
@@ -37,6 +39,7 @@ export default function AdminPage() {
     e.preventDefault();
     setLoggingIn(true);
     setError("");
+    installAuthTokenBridge();
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -58,6 +61,7 @@ export default function AdminPage() {
         setLoggingIn(false);
         return;
       }
+      saveAuthToken(data.token);
 
       // تأیید دومرحله‌ای: کوکی نشست باید واقعاً ذخیره شده باشد.
       // بعضی مرورگرهای داخلی موبایل کوکی‌ها را نگه نمی‌دارند — با این
@@ -188,9 +192,10 @@ export default function AdminPage() {
   );
 }
 
-function NoorBadge({ children, variant }: { children: React.ReactNode; variant: "coral" }) {
+function NoorBadge({ children, variant, icon }: { children: React.ReactNode; variant: "coral"; icon?: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-noor-coral/20 px-3 py-1 text-xs font-bold text-noor-coral">
+      {icon}
       {children}
     </span>
   );

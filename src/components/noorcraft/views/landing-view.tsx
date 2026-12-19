@@ -2,6 +2,27 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import {
+  Sparkles,
+  Mic,
+  Users,
+  Trophy,
+  Heart,
+  Moon,
+  ArrowLeft,
+  Zap,
+  Shield,
+  Video,
+  PlayCircle,
+  Star,
+  Crown,
+  Flame,
+  BookOpen,
+  Music,
+  CheckCircle2,
+  MessageCircle,
+} from "lucide-react";
+import { NoorButton } from "../noor-button";
 import { AdBanner } from "../ad-banner";
 import { useNoorStore } from "@/store/noor-store";
 
@@ -9,6 +30,7 @@ export function LandingView() {
   const setView = useNoorStore((s) => s.setView);
   const user = useNoorStore((s) => s.user);
 
+  // Fetch real stats from API
   const [realStats, setRealStats] = useState<{
     totalUsers: number;
     activeSessions: number;
@@ -34,300 +56,344 @@ export function LandingView() {
 
   const stats = realStats
     ? [
-        { value: formatNum(realStats.totalUsers), plus: true, label: "قاری فعال", icon: "group", tone: "emerald" },
-        { value: formatNum(realStats.activeSessions), plus: false, label: "محفل زنده", icon: "podcasts", tone: "gold" },
-        { value: formatNum(realStats.totalRecitations), plus: true, label: "تلاوت ثبت‌شده", icon: "mic", tone: "emerald" },
-        { value: formatNum(realStats.totalTahmeeds), plus: true, label: "تشویق دریافتی", icon: "favorite", tone: "rose" },
+        { value: `+${formatNum(realStats.totalUsers)}`, label: "قاری فعال", icon: <Users className="h-5 w-5" /> },
+        { value: formatNum(realStats.activeSessions), label: "محفل زنده", icon: <PlayCircle className="h-5 w-5" /> },
+        { value: `+${formatNum(realStats.totalRecitations)}`, label: "تلاوت ثبت‌شده", icon: <Mic className="h-5 w-5" /> },
+        { value: `+${formatNum(realStats.totalTahmeeds)}`, label: "تشویق دریافتی", icon: <Heart className="h-5 w-5" /> },
       ]
     : [
-        { value: "...", plus: false, label: "قاری فعال", icon: "group", tone: "emerald" },
-        { value: "...", plus: false, label: "محفل زنده", icon: "podcasts", tone: "gold" },
-        { value: "...", plus: false, label: "تلاوت ثبت‌شده", icon: "mic", tone: "emerald" },
-        { value: "...", plus: false, label: "تشویق دریافتی", icon: "favorite", tone: "rose" },
+        { value: "...", label: "قاری فعال", icon: <Users className="h-5 w-5" /> },
+        { value: "...", label: "محفل زنده", icon: <PlayCircle className="h-5 w-5" /> },
+        { value: "...", label: "تلاوت ثبت‌شده", icon: <Mic className="h-5 w-5" /> },
+        { value: "...", label: "تشویق دریافتی", icon: <Heart className="h-5 w-5" /> },
       ];
 
-  const shortcuts = [
-    {
-      icon: "podcasts",
-      title: "محافل زنده",
-      desc: "به محافلی که اکنون در حال تلاوت هستند بپیوندید",
-      cta: "مشاهده محافل",
-      action: () => setView("sessions"),
-      highlight: false,
-    },
-    {
-      icon: "emoji_events",
-      title: "چالش منافسه",
-      desc: "رقیب هم‌سطح پیدا کنید و در فضایی دوستانه تلاوت کنید",
-      cta: user ? "شروع چالش" : "ورود و رقابت",
-      action: () => setView(user ? "challenge" : "auth"),
-      highlight: true,
-    },
-    {
-      icon: "add_circle",
-      title: "تشکیل محفل",
-      desc: "محفل اختصاصی یا عمومی بسازید و دوستانتان را دعوت کنید",
-      cta: user ? "ایجاد محفل" : "ورود",
-      action: () => setView(user ? "create-session" : "auth"),
-      highlight: false,
-    },
-    {
-      icon: "forum",
-      title: "تالار گفتگو",
-      desc: "با قاریان هم‌علاقه گفت‌وگو کنید و نکات تجویدی بپرسید",
-      cta: "ورود به تالار",
-      action: () => setView(user ? "lounge" : "auth"),
-      highlight: false,
-    },
-    {
-      icon: "school",
-      title: "اساتید و قاریان",
-      desc: "رزرو جلسات خصوصی و دریافت بازخورد از اساتید برجسته",
-      cta: "فهرست اساتید",
-      action: () => setView(user ? "masters" : "auth"),
-      highlight: false,
-    },
-    {
-      icon: "article",
-      title: "بلاگ و یادداشت‌ها",
-      desc: "یادداشت‌ها، نکات فنی تلاوت و تجربه‌های زیسته قاریان",
-      cta: "مطالعه مقالات",
-      action: () => setView("blog"),
-      highlight: false,
-    },
-  ];
-
   return (
-    <div className="w-full flex flex-col gap-6 pb-8" dir="rtl">
-      {/* ─── Hero Section ─── */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-light-primary via-light-primary-container to-emerald-900 text-light-on-primary p-6 sm:p-10 shadow-lg"
-      >
-        {/* Subtle decorative halos */}
-        <div
-          className="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-light-secondary-container/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 right-1/4 w-64 h-64 rounded-full bg-turquoise-glow/20 blur-3xl"
-          aria-hidden="true"
-        />
+    <div className="relative">
+      {/* === HERO — compact, fast-loading === */}
+      <section className="relative overflow-hidden bg-noor-hero">
+        <div className="noor-pattern" aria-hidden="true" />
+        <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-6 sm:pt-16">
+          <div className="text-center">
+            <motion.div
+              initial={{ scale: 0, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
+              className="mx-auto mb-4 flex justify-center"
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-noor-coral/20 px-4 py-1.5 text-sm font-bold text-noor-coral">
+                <Flame className="h-4 w-4" />
+                فصل تازه‌ای از منافسه‌های قرآنی آغاز شد
+              </span>            </motion.div>
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Hero Right Copy (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col gap-5 text-right">
-            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold shadow-xs">
-              <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                local_fire_department
-              </span>
-              <span>فصل تازه‌ای از محافل و منافسه‌های قرآنی</span>
-            </div>
-
-            <h1 className="font-headline text-3xl sm:text-5xl font-bold leading-tight">
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="text-4xl leading-tight text-noor-navy dark:text-white sm:text-5xl lg:text-6xl"
+            >
               محفلی برای{" "}
-              <span className="text-light-secondary-container">منافسه قرآن کریم</span>
-            </h1>
+              <span className="bg-gradient-to-l from-noor-coral via-noor-yellow to-noor-green bg-clip-text text-transparent">
+                منافسه قرآن کریم
+              </span>
+            </motion.h1>
 
-            <p className="text-sm sm:text-base text-turquoise-mist/90 leading-relaxed max-w-2xl">
-              قاریان قرآن از سراسر جهان در محافل زنده جمع می‌شوند؛ به‌نوبت تلاوت می‌کنند و یکدیگر را
-              تشویق می‌کنند تا با کلام وحی لحظات نورانی و پرنشاطی را تجربه کنند.
-            </p>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+              className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg"
+            >
+              قاریان قرآن از سراسر جهان در محافل زنده جمع می‌شوند؛ به‌نوبت تلاوت
+              می‌کنند و یکدیگر را تشویق می‌کنند تا با کلام وحی لحظات خوشی را
+              تجربه کنند.
+            </motion.p>
 
-            {/* Primary CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* === MAIN ACTION BUTTONS — direct access === */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 }}
+              className="mt-6 flex flex-wrap items-center justify-center gap-3"
+            >
               {!user ? (
                 <>
-                  <button
-                    type="button"
+                  <NoorButton
+                    variant="yellow"
+                    size="xl"
                     onClick={() => setView("auth")}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-secondary-container text-light-on-secondary-container text-sm font-bold hover:brightness-105 transition-all shadow-md"
+                    leftIcon={<Sparkles className="h-5 w-5" />}
+                    className="animate-pulse-glow"
                   >
-                    <span className="material-symbols-outlined text-[20px]">login</span>
-                    <span>ورود / ثبت‌نام سریع</span>
-                  </button>
-                  <button
-                    type="button"
+                    ورود / ثبت‌نام
+                  </NoorButton>
+                  <NoorButton
+                    variant="ghost"
+                    size="xl"
                     onClick={() => setView("sessions")}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-bold transition-all backdrop-blur-sm"
+                    rightIcon={<ArrowLeft className="h-5 w-5" />}
                   >
-                    <span className="material-symbols-outlined text-[20px]">podcasts</span>
-                    <span>مشاهده محفل‌های زنده</span>
-                  </button>
+                    مشاهده‌ی محفل‌های زنده
+                  </NoorButton>
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  <NoorButton
+                    variant="yellow"
+                    size="xl"
                     onClick={() => setView("create-session")}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-secondary-container text-light-on-secondary-container text-sm font-bold hover:brightness-105 transition-all shadow-md"
+                    leftIcon={<Video className="h-5 w-5" />}
                   >
-                    <span className="material-symbols-outlined text-[20px]">videocam</span>
-                    <span>تشکیل محفل</span>
-                  </button>
-                  <button
-                    type="button"
+                    تشکیل محفل
+                  </NoorButton>
+                  <NoorButton
+                    variant="coral"
+                    size="xl"
                     onClick={() => setView("challenge")}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-bold transition-all"
+                    leftIcon={<Flame className="h-5 w-5" />}
+                    className="animate-pulse-glow"
                   >
-                    <span className="material-symbols-outlined text-[20px]">emoji_events</span>
-                    <span>چالش منافسه</span>
-                  </button>
-                  <button
-                    type="button"
+                    چالش منافسه
+                  </NoorButton>
+                  <NoorButton
+                    variant="green"
+                    size="xl"
                     onClick={() => setView("sessions")}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-bold transition-all"
+                    leftIcon={<PlayCircle className="h-5 w-5" />}
                   >
-                    <span className="material-symbols-outlined text-[20px]">podcasts</span>
-                    <span>محافل زنده</span>
-                  </button>
+                    محافل زنده
+                  </NoorButton>
                 </>
               )}
-            </div>
+            </motion.div>
 
-            {/* Trust Badges */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-turquoise-mist">
-                <span className="material-symbols-outlined text-[16px] text-dark-primary">verified_user</span>
-                کاملاً رایگان
+            {/* Trust indicators */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.45 }}
+              className="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs"
+            >
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 noor-pill-green">
+                <Shield className="h-4 w-4 text-noor-green" />
+                <span className="text-noor-navy dark:text-white">کاملاً رایگان</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-turquoise-mist">
-                <span className="material-symbols-outlined text-[16px] text-light-secondary-container">bolt</span>
-                عضویت در کمتر از یک دقیقه
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 noor-pill-yellow">
+                <Zap className="h-4 w-4 text-noor-yellow" />
+                <span className="text-noor-navy dark:text-white">ورود در کمتر از یک دقیقه</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-turquoise-mist">
-                <span className="material-symbols-outlined text-[16px] text-dark-primary">videocam</span>
-                صدا و تصویر بی‌واسطه
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 noor-pill-sky">
+                <Video className="h-4 w-4 text-noor-sky" />
+                <span className="text-noor-navy dark:text-white">صدا و تصویر بی‌واسطه</span>
               </span>
-            </div>
-          </div>
-
-          {/* Hero Left Showcase Verse Card (5 cols) */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-6 flex flex-col items-center text-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-light-secondary-container/20 border border-light-secondary-container/40 flex items-center justify-center text-light-secondary-container">
-                <span className="material-symbols-outlined text-[26px]">menu_book</span>
-              </div>
-              <p className="font-quran text-xl sm:text-2xl leading-loose text-white">
-                وَقُرْآنًا فَرَقْنَاهُ لِتَقْرَأَهُ عَلَى النَّاسِ عَلَىٰ مُكْثٍ
-              </p>
-              <p className="text-xs sm:text-sm text-turquoise-mist/90">
-                «و قرآنی که بخش‌بندی کردیم تا آن را با آرامش بر مردم بخوانی»
-              </p>
-              <span className="text-[11px] text-light-secondary-container font-bold">
-                سوره‌ی اسراء — آیه‌ی ۱۰۶
-              </span>
-            </div>
+            </motion.div>
           </div>
         </div>
-      </motion.section>
-
-      {/* ─── Ad Banner: Leaderboard ─── */}
-      <AdBanner slot="landing-top" size="leaderboard" />
-
-      {/* ─── Real-Time Platform Stats Bento Grid ─── */}
-      <section aria-label="آمار لحظه‌ای منافسه" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {stats.map((s, idx) => (
-          <div
-            key={idx}
-            className="rounded-2xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-4 flex items-center gap-3.5 shadow-xs"
-          >
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                s.tone === "gold"
-                  ? "bg-light-secondary-container/30 text-accent"
-                  : s.tone === "rose"
-                  ? "bg-light-tertiary-container/15 text-light-tertiary dark:text-dark-tertiary"
-                  : "bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[22px]">{s.icon}</span>
-            </div>
-            <div className="min-w-0 flex flex-col">
-              <span
-                className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums"
-                dir="ltr"
-              >
-                {s.plus ? `+${s.value}` : s.value}
-              </span>
-              <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {s.label}
-              </span>
-            </div>
-          </div>
-        ))}
       </section>
 
-      {/* ─── Ad Banner: Mid-1 ─── */}
-      <AdBanner slot="landing-mid-1" size="rectangle" />
+      {/* === AD: Leaderboard — بین hero و آمار === */}
+      <section className="bg-noor-hero pb-2 pt-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <AdBanner slot="landing-top" size="leaderboard" />
+        </div>
+      </section>
 
-      {/* ─── Quick Access Shortcuts Grid ─── */}
-      <section className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
+      {/* === STATS BAR — compact === */}
+      <section className="bg-card py-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {stats.map((s, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+                className={`flex items-center gap-3 rounded-2xl p-3 ${["noor-card-sky", "noor-card-yellow", "noor-card-coral", "noor-card-green"][i % 4]}`}
+              >
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-noor-yellow/30 text-noor-navy dark:text-yellow-200">
+                  {s.icon}
+                </div>
+                <div>
+                  <div className="font-display text-2xl text-noor-navy dark:text-white">
+                    {s.value}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{s.label}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* === AD: Medium Rectangle — بین آمار و دسترسی سریع === */}
+      <section className="bg-card py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <AdBanner slot="landing-mid-1" size="rectangle" />
+        </div>
+      </section>
+
+      {/* === QUICK ACCESS — all features in one place === */}
+      <section className="bg-noor-hero py-10">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-6 text-center"
+          >
+            <h2 className="font-display text-2xl text-noor-navy dark:text-white sm:text-3xl">
               از اینجا شروع کنید
             </h2>
-            <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              همه بخش‌های قرآنی و رقابتی منافسه در دسترس شماست
+            <p className="mt-1 text-sm text-muted-foreground">
+              همه امکانات مورد نیاز شما در یک‌جا جمع شده است
             </p>
-          </div>
-        </div>
+          </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {shortcuts.map((item, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={item.action}
-              className={`group relative text-right rounded-2xl p-5 border transition-all duration-150 hover:-translate-y-0.5 shadow-xs flex flex-col justify-between gap-4 ${
-                item.highlight
-                  ? "bg-gradient-to-br from-light-primary/10 via-light-surface-container-lowest to-light-secondary-container/20 dark:from-emerald-950/50 dark:via-dark-surface-container dark:to-amber-950/30 border-accent/40 hover:border-accent"
-                  : "bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border-light-outline-variant/30 dark:border-dark-outline-variant/30 hover:border-turquoise-glow/50"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                    item.highlight
-                      ? "bg-light-secondary-container text-light-on-secondary-container"
-                      : "bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary"
-                  }`}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                icon: <Video className="h-6 w-6" />,
+                title: "تشکیل محفل",
+                desc: "محفلی بسازید و دوستانتان را به تلاوت دعوت کنید",
+                color: "#FFD700",
+                card: "noor-card-yellow",
+                action: () => setView(user ? "create-session" : "auth"),
+                cta: user ? "شروع" : "ورود",
+              },
+              {
+                icon: <Flame className="h-6 w-6" />,
+                title: "چالش منافسه",
+                desc: "به‌صورت آنلاین رقیب پیدا کنید و در فضایی دوستانه تلاوت کنید",
+                color: "#FF7F7F",
+                card: "noor-card-coral",
+                action: () => setView(user ? "challenge" : "auth"),
+                cta: user ? "شروع چالش" : "ورود",
+                highlight: true,
+              },
+              {
+                icon: <PlayCircle className="h-6 w-6" />,
+                title: "محافل زنده",
+                desc: "به محفلی که در حال تلاوت است بپیوندید",
+                color: "#7CFC00",
+                card: "noor-card-green",
+                action: () => setView("sessions"),
+                cta: "مشاهده",
+              },
+              {
+                icon: <MessageCircle className="h-6 w-6" />,
+                title: "تالار گفتگو",
+                desc: "با قاریان هم‌علاقه گفتگو کنید و آن‌ها را دعوت کنید",
+                color: "#87CEEB",
+                card: "noor-card-sky",
+                action: () => setView(user ? "lounge" : "auth"),
+                cta: user ? "ورود" : "ورود",
+              },
+              {
+                icon: <BookOpen className="h-6 w-6" />,
+                title: "بلاگ",
+                desc: "یادداشت‌ها و تجربه‌های کاربران منافسه",
+                color: "#FF7F7F",
+                card: "noor-card-coral",
+                action: () => setView("blog"),
+                cta: "مشاهده",
+              },
+              {
+                icon: <Trophy className="h-6 w-6" />,
+                title: "داشبورد",
+                desc: "امتیاز نور و نشان‌های خود را مشاهده کنید",
+                color: "#FFD700",
+                card: "noor-card-yellow",
+                action: () => setView(user ? "dashboard" : "auth"),
+                cta: user ? "مشاهده" : "ورود",
+              },
+              {
+                icon: <Sparkles className="h-6 w-6" />,
+                title: "ورود / ثبت‌نام",
+                desc: "در کمتر از یک دقیقه به جمع قاریان بپیوندید",
+                color: "#9d4edd",
+                card: "noor-card-rainbow",
+                action: () => setView("auth"),
+                cta: "شروع",
+                hideIfLoggedIn: true,
+              },
+            ]
+              .filter((f) => !f.hideIfLoggedIn || !user)
+              .map((f, i) => (
+                <motion.button
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.05 }}
+                  whileHover={{ y: -4 }}
+                  onClick={f.action}
+                  className={`relative overflow-hidden rounded-3xl p-5 text-right transition ${f.card}`}
                 >
-                  <span className="material-symbols-outlined text-[24px]">{item.icon}</span>
-                </div>
-                {item.highlight && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[11px] font-bold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px]">local_fire_department</span>
-                    داغ
+                  {f.highlight && (
+                    <motion.div
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                      className="absolute left-3 top-3 rounded-full bg-noor-coral/30 px-2 py-0.5 text-[10px] font-bold text-noor-coral"
+                    >
+                      🔥 داغ
+                    </motion.div>
+                  )}
+                  <div
+                    className="clay-3d mb-3 grid h-12 w-12 place-items-center rounded-2xl text-noor-navy"
+                    style={{ background: f.color }}
+                  >
+                    {f.icon}
+                  </div>
+                  <h3 className="mb-1 text-lg font-bold text-noor-navy dark:text-white">
+                    {f.title}
+                  </h3>
+                  <p className="mb-3 text-xs text-muted-foreground">{f.desc}</p>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-noor-navy dark:text-white">
+                    {f.cta}
+                    <ArrowLeft className="h-3 w-3" />
                   </span>
-                )}
-              </div>
-
-              <div>
-                <h3 className="font-title text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant/20 dark:border-dark-outline-variant/20 text-xs font-bold text-light-primary dark:text-dark-primary">
-                <span>{item.cta}</span>
-                <span className="material-symbols-outlined text-[16px] group-hover:-translate-x-1 transition-transform">
-                  arrow_back
-                </span>
-              </div>
-            </button>
-          ))}
+                </motion.button>
+              ))}
+          </div>
         </div>
       </section>
 
-      {/* ─── Ad Banners: Inline & Billboard ─── */}
-      <AdBanner slot="landing-mid-2" size="inline" />
-      <AdBanner slot="landing-bottom" size="billboard" />
+      {/* === AD: Inline — بین دسترسی سریع و آیه قرآن === */}
+      <section className="bg-noor-hero py-3">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <AdBanner slot="landing-mid-2" size="inline" />
+        </div>
+      </section>
+
+      {/* === QURANIC QUOTE — minimal === */}
+      <section className="bg-card py-8">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            className="relative rounded-3xl p-6 text-center noor-card-rainbow sm:p-8"
+          >
+            <p className="font-quran text-2xl leading-loose text-noor-navy dark:text-white sm:text-3xl">
+              وَقُرْآنًا فَرَقْنَاهُ لِتَقْرَأَهُ عَلَى النَّاسِ عَلَىٰ مُكْثٍ
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              «و قرآنی که بخش‌بندی کردیم تا آن را با آرامش بر مردم بخوانی»
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              سوره‌ی اسراء — آیه‌ی ۱۰۶
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* === AD: Billboard — پایین صفحه، بزرگ === */}
+      <section className="bg-noor-hero pb-10 pt-2">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <AdBanner slot="landing-bottom" size="billboard" />
+        </div>
+      </section>
     </div>
   );
 }

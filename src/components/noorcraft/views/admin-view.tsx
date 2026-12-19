@@ -730,21 +730,20 @@ function BlogTab() {
         isPublished,
       };
 
-      if (editingId) {
-        await fetch(`/api/blog/${editingId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        toast({ title: "پست ویرایش شد ✓" });
-      } else {
-        await fetch("/api/blog", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        toast({ title: "پست ساخته شد! 🎉" });
-      }
+      const res = editingId
+        ? await fetch(`/api/blog/${editingId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        : await fetch("/api/blog", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "خطا در ذخیره پست");
+      toast({ title: editingId ? "پست ویرایش شد ✓" : "پست ساخته شد! 🎉" });
       resetForm();
       await fetchPosts();
     } catch {
@@ -760,7 +759,7 @@ function BlogTab() {
     setImageUrl(post.imageUrl || "");
     setCategory(post.category);
     setTags(post.tags.join(", "));
-    setIsPublished(true);
+    setIsPublished(post.isPublished ?? true);
     setShowForm(true);
   }
 

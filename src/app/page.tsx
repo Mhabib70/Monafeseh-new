@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useNoorStore } from "@/store/noor-store";
 import type { ViewName } from "@/lib/noorcraft/types";
+import { NoorHeader } from "@/components/noorcraft/noor-header";
+import { NoorFooter } from "@/components/noorcraft/noor-footer";
 import { ErrorBoundary } from "@/components/noorcraft/error-boundary";
 import { LandingView } from "@/components/noorcraft/views/landing-view";
 import { AuthView } from "@/components/noorcraft/views/auth-view";
@@ -22,10 +25,10 @@ import { MastersView } from "@/components/noorcraft/views/masters-view";
 import { BankInfoView } from "@/components/noorcraft/views/bank-info-view";
 import { DonateView } from "@/components/noorcraft/views/donate-view";
 import { EitaaMiniApp } from "@/components/noorcraft/eitaa-mini-app";
+import { BottomNav } from "@/components/noorcraft/bottom-nav";
 import { HomeFeedView } from "@/components/noorcraft/views/home-feed-view";
 import { ProfileView } from "@/components/noorcraft/views/profile-view";
-
-import { SpatialShell } from "@/components/noorcraft/spatial-shell";
+import { installAuthTokenBridge } from "@/lib/client-token";
 
 export default function Home() {
   const view = useNoorStore((s) => s.view);
@@ -91,15 +94,19 @@ export default function Home() {
 
   // Auto-restore user from cookie on mount — so users stay logged in across reloads.
   useEffect(() => {
+    installAuthTokenBridge();
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (data.ok && data.user) {
           signIn(data.user);
+          // کاربران لاگین‌شده روی لندینگ می‌مانند — خودشان انتخاب می‌کنند کجا بروند
         }
       })
-      .catch(() => {});
-  }, [signIn]);
+      .catch(() => {
+        // Not logged in — silently ignore; user can still use landing page.
+      });
+  }, [signIn, view, setView]);
 
   // Guard: protected views require a user
   useEffect(() => {
@@ -152,15 +159,14 @@ export default function Home() {
             setView("sessions");
             return;
           }
-          const list = await fetch("/api/sessions", { cache: "no-store" }).then((r) => r.json());
-          const found = (list?.sessions ?? []).find((s: { id: string }) => s.id === sessionId);
-          if (!found) {
+          const detail = await fetch(`/api/sessions/${sessionId}`, { cache: "no-store" }).then((r) => r.json());
+          if (!detail.ok || !detail.session) {
             setView("sessions");
             return;
           }
           setActiveSession({
-            ...found,
-            jitsiRoom: joinData.jitsiRoom ?? found.jitsiRoom,
+            ...detail.session,
+            jitsiRoom: joinData.jitsiRoom ?? detail.session.jitsiRoom,
           } as never);
           setView("session-room");
         } catch {
@@ -175,33 +181,53 @@ export default function Home() {
     }
   }, [user, setView, setActiveSession]);
 
+  // Hide footer for immersive views
+  const immersive = view === "session-room";
+
   return (
-    <SpatialShell>
+    <div className="flex min-h-screen flex-col pb-16 lg:pb-0">
       <EitaaMiniApp />
-      <ErrorBoundary>
-        <div key={view} className="w-full h-full flex-1">
-          {view === "landing" && <LandingView />}
-          {view === "feed" && user && <HomeFeedView />}
-          {view === "profile" && <ProfileView />}
-          {view === "auth" && <AuthView />}
-          {view === "dashboard" && user && <DashboardView />}
-          {view === "sessions" && <SessionsView />}
-          {view === "create-session" && user && <CreateSessionView />}
-          {view === "session-room" && user && <SessionRoomView />}
-          {view === "results" && user && <ResultsView />}
-          {view === "lounge" && user && <LoungeView />}
-          {view === "lounge-room" && user && <LoungeRoomView />}
-          {view === "challenge" && user && <ChallengeView />}
-          {view === "blog" && <BlogView />}
-          {view === "blog-post" && <BlogView />}
-          {view === "admin" && user && <AdminView />}
-          {view === "verification" && user && <VerificationView />}
-          {view === "buy-credits" && user && <BuyCreditsView />}
-          {view === "masters" && user && <MastersView />}
-          {view === "bank-info" && user && <BankInfoView />}
-          {view === "donate" && user && <DonateView />}
+      <NoorHeader />
+      <main className="flex-1">
+        <ErrorBoundary>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={view}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25 }}
+            >
+              {view === "landing" && <LandingView />}
+              {view === "feed" && user && <HomeFeedView />}
+              {view === "profile" && <ProfileView />}
+              {view === "auth" && <AuthView />}
+              {view === "dashboard" && user && <DashboardView />}
+              {view === "sessions" && <SessionsView />}
+              {view === "create-session" && user && <CreateSessionView />}
+              {view === "session-room" && user && <SessionRoomView />}
+              {view === "results" && user && <ResultsView />}
+              {view === "lounge" && user && <LoungeView />}
+              {view === "lounge-room" && user && <LoungeRoomView />}
+              {view === "challenge" && user && <ChallengeView />}
+              {view === "blog" && <BlogView />}
+              {view === "blog-post" && <BlogView />}
+              {view === "admin" && user && <AdminView />}
+              {view === "verification" && user && <VerificationView />}
+              {view === "buy-credits" && user && <BuyCreditsView />}
+              {view === "masters" && user && <MastersView />}
+              {view === "bank-info" && user && <BankInfoView />}
+              {view === "donate" && user && <DonateView />}
+            </motion.div>
+          </AnimatePresence>
+        </ErrorBoundary>
+      </main>
+      {!immersive && (
+        <div className="hidden md:block">
+          <NoorFooter />
         </div>
-      </ErrorBoundary>
-    </SpatialShell>
+      )}
+      {user && !immersive && view !== "admin" && <BottomNav />}
+    </div>
   );
 }

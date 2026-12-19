@@ -415,7 +415,7 @@ export function SessionRoomView() {
   }
 
   return (
-    <div className="relative min-h-[calc(100vh-2rem)] rounded-3xl bg-light-surface/95 dark:bg-dark-surface/95 border border-light-outline-variant/40 dark:border-dark-outline-variant/40 text-light-on-surface dark:text-dark-on-surface shadow-xl overflow-hidden p-3 sm:p-5">
+    <div className="relative min-h-[calc(100vh-4rem)] bg-gradient-to-br from-[#0b0a08] via-[#12110d] to-[#080706] text-white">
       {/* Floating reactions */}
       <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
         <AnimatePresence>
@@ -425,12 +425,12 @@ export function SessionRoomView() {
         </AnimatePresence>
       </div>
 
-      <div className="mx-auto max-w-6xl">
-        <div className="space-y-4">
+      <div className="mx-auto max-w-3xl px-2 py-3 sm:px-4 sm:py-4">
+        <div className="space-y-3">
           {/* Main stage */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* HUD top bar */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 px-4 py-2.5 shadow-xs">
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 backdrop-blur-md sm:px-4">
               <div className="flex items-center gap-2">
                 <NoorBadge variant="coral">
                   <span className="flex items-center gap-1">

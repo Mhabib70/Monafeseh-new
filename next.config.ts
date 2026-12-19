@@ -22,9 +22,9 @@ const nextConfig: NextConfig = {
   },
   // Ensure env vars are available
   env: {
-    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "monafaseh-secret-dev-key-random-auth",
+    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-    DATABASE_URL: process.env.DATABASE_URL || "file:./prisma/dev.db",
+    DATABASE_URL: process.env.DATABASE_URL,
   },
 };
 

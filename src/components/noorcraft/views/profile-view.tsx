@@ -89,11 +89,7 @@ export function ProfileView() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    if (!targetId) {
-      setLoading(false);
-      setNotFound(true);
-      return;
-    }
+    if (!targetId) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/profile/${targetId}`, { cache: "no-store" });
@@ -225,8 +221,8 @@ export function ProfileView() {
   const hasAbout = !!(p.education || p.honors || p.favoriteReciter || p.ranks.length > 0 || p.interests.length > 0 || p.skills.length > 0);
 
   return (
-    <div className="min-h-[60vh] pb-16" onClick={() => menuOpen && setMenuOpen(false)}>
-      <div className="mx-auto max-w-2xl rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/40 dark:border-dark-outline-variant/30 p-4 sm:p-6 shadow-xs">
+    <div className="min-h-[calc(100vh-4rem)] bg-background pb-24" onClick={() => menuOpen && setMenuOpen(false)}>
+      <div className="mx-auto max-w-xl">
         {/* ── ردیف نام و منو (هدر اینستاگرامی) ── */}
         <div className="flex items-center gap-1.5 px-4 pt-4">
           <h1 className="text-xl font-bold leading-none text-noor-navy dark:text-white">{p.fullName}</h1>
