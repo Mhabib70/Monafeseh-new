@@ -68,29 +68,11 @@ interface WebRTCVideoChatProps {
   onBroadcastReady?: (broadcast: () => void) => void;
 }
 
-// ICE servers — STUN + TURN.
-// TURN برای کاربران پشت symmetric NAT (رایج در اپراتورهای ایرانی) حیاتی است.
-// OpenRelay TURN رایگان: https://www.metered.ca/tools/openrelay/
-const ICE_SERVERS: RTCIceServer[] = [
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
   { urls: "stun:stun2.l.google.com:19302" },
   { urls: "stun:global.stun.twilio.com:3478" },
-  {
-    urls: "turn:openrelay.metered.ca:80",
-    username: "openrelayproject",
-    credential: "openrelayproject",
-  },
-  {
-    urls: "turn:openrelay.metered.ca:443",
-    username: "openrelayproject",
-    credential: "openrelayproject",
-  },
-  {
-    urls: "turn:openrelay.metered.ca:443?transport=tcp",
-    username: "openrelayproject",
-    credential: "openrelayproject",
-  },
 ];
 
 const POLL_INTERVAL_MS = 1500;
@@ -134,6 +116,7 @@ export function WebRTCVideoChat({
   const appliedCandidatesRef = useRef<Set<string>>(new Set());
   const answeredRef = useRef<Set<string>>(new Set());
   const disposedRef = useRef(false);
+  const iceServersRef = useRef<RTCIceServer[]>(DEFAULT_ICE_SERVERS);
   // شناسه اتصال مهمان — برای میزبان استفاده نمی‌شود
   const myConnIdRef = useRef(
     `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -267,7 +250,7 @@ export function WebRTCVideoChat({
   // ── ساخت RTCPeerConnection ────────────────────────────────
 
   function createPeerConnection(connId: string): RTCPeerConnection {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
 
     // ارسال کاندیدهای ICE خودمان به سم مقابل
     pc.onicecandidate = (event) => {
@@ -739,6 +722,16 @@ export function WebRTCVideoChat({
       setStatus("loading");
       setErrorMsg("");
       disposedRef.current = false;
+
+      try {
+        const res = await fetch("/api/webrtc/ice-servers", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.iceServers)) {
+            iceServersRef.current = data.iceServers;
+          }
+        }
+      } catch {}
 
       console.log("[WebRTC] Initializing for session:", sessionId, "room:", roomName);
 
