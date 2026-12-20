@@ -4,7 +4,6 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET || "monafaseh-secret-dev-key-random-auth",
   // Prisma adapter requires a PostgreSQL/MySQL database for full functionality,
   // but we can use credentials provider with SQLite
   providers: [

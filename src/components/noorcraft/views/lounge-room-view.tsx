@@ -452,14 +452,14 @@ export function LoungeRoomView() {
 
   // ── بدنه اصلی ──
   return (
-    <div className="flex h-[calc(100vh-7rem)] flex-col">
-      <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-1 sm:px-2">
-        <div className="mb-2">
+    <div className="flex h-[calc(100vh-4rem-64px)] flex-col bg-noor-hero">
+      <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-2 sm:px-4">
+        <div className="mt-2">
           <BackButton to="lounge" label="بازگشت به تالارها" />
         </div>
 
         {/* هدر — سبک تلگرام */}
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-3 shadow-xs">
+        <div className="glass-panel mb-2 flex items-center justify-between gap-2 rounded-2xl px-3 py-2">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-noor-navy shadow-md"

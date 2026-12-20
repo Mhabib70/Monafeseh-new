@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { readSessionToken } from "@/lib/session-token";
 
 // GET /api/auth/me — دریافت کاربر فعلی از cookie
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("monafaseh-token")?.value;
+    const token = readSessionToken(request);
 
     if (!token) {
       return NextResponse.json(
@@ -74,6 +75,7 @@ export async function GET(request: NextRequest) {
         sessionsAttended: user.sessionsAttended,
         profileCompletion: user.profileCompletion,
         streak: user.streak,
+        lastVisit: user.lastVisit.getTime(),
         badges: user.badges.map((ub: any) => ({
           id: ub.badge.id,
           title: ub.badge.title,

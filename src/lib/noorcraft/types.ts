@@ -56,7 +56,7 @@ export interface NoorUser {
   recitationSkills: RecitationSkill[];
   interests: QuranInterest[];
   email: string;
-  password: string; // رمز عبور
+  password?: string;
   // --- فیلدهای جدید باشگاه مشتریان ---
   phone: string; // شماره تماس
   avatarUrl: string | null; // تصویر پروفایل کاربر
@@ -107,6 +107,8 @@ export interface SessionCard {
   hostId: string;
   hostName: string;
   hostGender?: string | null;
+  province?: string | null;
+  city?: string | null;
   recitationType: RecitationType;
   reciterNationality: ReciterNationality;
   favoriteReciter: string;
@@ -122,9 +124,13 @@ export interface SessionCard {
 }
 
 export interface SessionDetail extends SessionCard {
-  description?: string;
+  description?: string | null;
   hostAvatarColor: string;
+  hostAvatarUrl?: string | null;
+  createdAt?: number;
 }
+
+export type Session = SessionDetail;
 
 export interface ChatMessage {
   id: string;

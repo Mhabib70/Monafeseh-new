@@ -11,8 +11,10 @@ require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileMo
 ).outputText, filename);
 const saman = require('../src/lib/payment/saman.ts');
 const { finalizePayment } = require('../src/lib/payment/finalize.ts');
-const project = path.resolve(__dirname, '../..');
-const temp = fs.mkdtempSync(path.join(project, '.agents/payment-test-'));
+const project = path.resolve(__dirname, '..');
+const tempRoot = path.join(project, 'tmp');
+fs.mkdirSync(tempRoot, { recursive: true });
+const temp = fs.mkdtempSync(path.join(tempRoot, 'payment-test-'));
 const databaseUrl = 'file:' + path.join(temp, 'test.db').replaceAll('\\', '/');
 const db = new PrismaClient({ datasourceUrl: databaseUrl });
 const db2 = new PrismaClient({ datasourceUrl: databaseUrl });
@@ -34,7 +36,7 @@ let user;
 let sequence = 0;
 before(async () => {
   const pushed = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push',
-    '--schema', path.join(project, 'monafaseh/prisma/schema.prisma'), '--skip-generate'],
+    '--schema', path.join(project, 'prisma/schema.prisma'), '--skip-generate'],
     { env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' });
   assert.equal(pushed.status, 0, pushed.stderr || pushed.stdout);
   user = await db.user.create({ data: { email: 'payment-test@example.invalid', fullName: 'Payment test' } });
@@ -45,7 +47,7 @@ after(async () => {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   await Promise.all([db.$disconnect(), db2.$disconnect()]);
-  if (!temp.startsWith(path.join(project, '.agents') + path.sep)) throw new Error('Unsafe cleanup path');
+  if (!temp.startsWith(path.join(project, 'tmp') + path.sep)) throw new Error('Unsafe cleanup path');
   fs.rmSync(temp, { recursive: true });
 });
 function configure() { process.env.SAMAN_TERMINAL_ID = '123456'; process.env.SITE_URL = 'https://merchant.example'; }
@@ -153,6 +155,10 @@ test('callback rejects forged tokens, missing state, wrong amount and DEMO recei
     assert.equal(response.status, 400);
   }
   assert.equal(await db.creditTransaction.count({ where: { paymentId: payment.id } }), 0);
+});
+test('callback rejects malformed form bodies as client errors', async () => {
+  const response = await callback.POST({ formData: async () => { throw new Error('invalid form'); } });
+  assert.equal(response.status, 400);
 });
 test('real-shaped bank callback verifies and credits once, then safely replays', async () => {
   configure(); const payment = await order(null, 4); bank(detail());

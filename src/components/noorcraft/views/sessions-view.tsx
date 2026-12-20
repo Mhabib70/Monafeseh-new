@@ -1,10 +1,55 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Plus,
+  Users,
+  Lock,
+  Radio,
+  Mic,
+  Search,
+  Filter,
+  ArrowLeft,
+  Clock,
+  Globe2,
+  Loader2,
+  Power,
+} from "lucide-react";
+import { NoorButton } from "../noor-button";
+import { NoorCard } from "../noor-card";
+import { NoorBadge } from "../noor-badge";
+import { NoorAvatar } from "../noor-avatar";
+import { OnlineUsersMarquee } from "../online-users-marquee";
+import { AdBanner } from "../ad-banner";
+import { BackButtons } from "../back-buttons";
+import {
+  FilterSearch,
+  FilterField,
+  FilterAdvancedToggle,
+  FilterResetButton,
+  FilterChip,
+} from "../noor-filters";
 import { useNoorStore } from "@/store/noor-store";
 import { useToast } from "@/hooks/use-toast";
-import type { SessionDetail } from "@/lib/noorcraft/types";
-import { NoorAvatar } from "../noor-avatar";
+import {
+  IRAN_PROVINCES,
+  RECITERS,
+  getReciters,
+} from "@/lib/noorcraft/constants";
+import { timeAgoFa } from "@/lib/noorcraft/constants";
+import type {
+  RecitationType,
+  ReciterNationality,
+  SessionDetail,
+} from "@/lib/noorcraft/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function SessionsView() {
   const setView = useNoorStore((s) => s.setView);
@@ -12,493 +57,870 @@ export function SessionsView() {
   const user = useNoorStore((s) => s.user);
   const { toast } = useToast();
 
-  const [sessions, setSessions] = useState<SessionDetail[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState<"all" | "ترتیل" | "تحقیق" | "حفظ">("all");
+  // Filters
+  const filterRecitationType = useNoorStore((s) => s.filterRecitationType);
+  const filterNationality = useNoorStore((s) => s.filterNationality);
+  const filterProvince = useNoorStore((s) => s.filterProvince);
+  const filterCity = useNoorStore((s) => s.filterCity);
+  const filterStatus = useNoorStore((s) => s.filterStatus);
+  const filterReciter = useNoorStore((s) => s.filterReciter);
+
+  const setFilterRecitationType = useNoorStore((s) => s.setFilterRecitationType);
+  const setFilterNationality = useNoorStore((s) => s.setFilterNationality);
+  const setFilterProvince = useNoorStore((s) => s.setFilterProvince);
+  const setFilterCity = useNoorStore((s) => s.setFilterCity);
+  const setFilterStatus = useNoorStore((s) => s.setFilterStatus);
+  const setFilterReciter = useNoorStore((s) => s.setFilterReciter);
+
   const [search, setSearch] = useState("");
-  const [selectedSession, setSelectedSession] = useState<SessionDetail | null>(null);
+  const [selected, setSelected] = useState<SessionDetail | null>(null);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [joining, setJoining] = useState(false);
+  const [endingId, setEndingId] = useState<string | null>(null);
 
-  const fetchSessions = async () => {
-    try {
-      const res = await fetch("/api/sessions", { cache: "no-store" });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.sessions)) {
-        setSessions(data.sessions);
-      }
-    } catch {
-      // keep fallback
-    } finally {
-      setLoading(false);
-    }
-  };
+  // فیلترهای پیشرفته (استان/شهر/قاری/ملیت) به‌صورت جمع‌شونده
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Fetch sessions from API
+  const [apiSessions, setApiSessions] = useState<SessionDetail[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    fetchSessions();
-    const interval = setInterval(fetchSessions, 15000);
-    return () => clearInterval(interval);
+    let cancelled = false;
+
+    async function fetchSessions(isInitial = false) {
+      try {
+        if (isInitial) {
+          setLoadingSessions(true);
+        } else {
+          setRefreshing(true);
+        }
+        const res = await fetch("/api/sessions", { cache: "no-store" });
+        const data = await res.json();
+        if (!cancelled && data.ok) {
+          // Fix: update even when length is 0 — previously the list never
+          // synced when all sessions were deleted.
+          setApiSessions(data.sessions ?? []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch sessions:", err);
+      } finally {
+        if (!cancelled) {
+          setLoadingSessions(false);
+          setRefreshing(false);
+        }
+      }
+    }
+
+    // Initial fetch
+    fetchSessions(true);
+
+    // Poll for new sessions every 8 seconds — so when another user creates
+    // a session, it shows up here automatically.
+    const interval = setInterval(() => fetchSessions(false), 8000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
-  const defaultMockSessions: SessionDetail[] = [
-    {
-      id: "mock-yusuf",
-      title: "محفل سوره یوسف",
-      host: "محمد طاهری",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "شهریار پرهیزکار",
-      surah: "یوسف",
-      capacity: 20,
-      participants: 14,
-      status: "live",
-      jitsiRoom: "monafaseh-yusuf",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-fajr",
-      title: "تلاوت مجلسی فجر",
-      host: "امیرحسین نوری",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "عبدالباسط محمد عبدالصمد",
-      surah: "فجر",
-      capacity: 15,
-      participants: 9,
-      status: "live",
-      jitsiRoom: "monafaseh-fajr",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-juz30",
-      title: "حلقه جزء سی‌ام",
-      host: "رضا مرادی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "محمد صدیق منشاوی",
-      surah: "نبأ",
-      capacity: 10,
-      participants: 8,
-      status: "live",
-      jitsiRoom: "monafaseh-juz30",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-rahman",
-      title: "محفل انس با سوره رحمن",
-      host: "استاد کریمی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "مصطفی اسماعیل",
-      surah: "الرحمن",
-      capacity: 25,
-      participants: 18,
-      status: "live",
-      jitsiRoom: "monafaseh-rahman",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-maryam",
-      title: "تلاوت سوزناک سوره مریم",
-      host: "سید علی موسوی",
-      recitationType: "تحقیق",
-      reciterNationality: "iranian",
-      favoriteReciter: "راغب مصطفی غلوش",
-      surah: "مریم",
-      capacity: 20,
-      participants: 12,
-      status: "live",
-      jitsiRoom: "monafaseh-maryam",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "mock-waqiah",
-      title: "ختم و تدبر سوره واقعه",
-      host: "حسین ابراهیمی",
-      recitationType: "ترتیل",
-      reciterNationality: "iranian",
-      favoriteReciter: "سعد الغامدی",
-      surah: "واقعه",
-      capacity: 12,
-      participants: 11,
-      status: "live",
-      jitsiRoom: "monafaseh-waqiah",
-      genderRestriction: "all",
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  // Use API sessions only — no more mock data
+  const allSessions = apiSessions;
 
-  const allSessions = sessions.length > 0 ? sessions : defaultMockSessions;
+  // Cities for selected province (filter side)
+  const provinceData = IRAN_PROVINCES.find((p) => p.name === filterProvince);
+  const availableFilterCities = provinceData?.cities ?? [];
 
-  const filtered = allSessions.filter((s) => {
-    if (filterType !== "all" && s.recitationType !== filterType) {
-      if (filterType === "حفظ" && !s.title.includes("حفظ") && !s.title.includes("حلقه")) {
+  // Reciters for filter (depends on type + nationality)
+  const availableFilterReciters =
+    filterRecitationType !== "all" && filterNationality !== "all"
+      ? getReciters(
+          filterRecitationType as RecitationType,
+          filterNationality as ReciterNationality,
+        )
+      : filterRecitationType !== "all"
+        ? RECITERS.filter((r) => r.type === filterRecitationType).flatMap(
+            (r) => r.list,
+          )
+        : [];
+
+  // All unique reciter names (for filter when no type/nationality)
+  const allReciterNames = useMemo(() => {
+    const names = new Set<string>();
+    allSessions.forEach((s) => names.add(s.favoriteReciter));
+    return Array.from(names).sort();
+  }, []);
+
+  const filtered = useMemo(() => {
+    return allSessions.filter((s) => {
+      // HIDE sessions of opposite gender entirely
+      if (s.genderRestriction && s.genderRestriction !== "all") {
+        const myGender = user?.gender;
+        if (myGender && s.genderRestriction !== myGender) {
+          return false;
+        }
+      }
+      if (filterRecitationType !== "all" && s.recitationType !== filterRecitationType) {
         return false;
       }
-      if (filterType !== "حفظ") return false;
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      const match =
-        s.title.toLowerCase().includes(q) ||
-        s.host.toLowerCase().includes(q) ||
-        s.surah.toLowerCase().includes(q) ||
-        s.favoriteReciter.toLowerCase().includes(q);
-      if (!match) return false;
-    }
-    return true;
-  });
+      if (filterNationality !== "all" && s.reciterNationality !== filterNationality) {
+        return false;
+      }
+      if (filterReciter !== "all" && s.favoriteReciter !== filterReciter) {
+        return false;
+      }
+      if (filterProvince !== "all" && s.province !== filterProvince) {
+        return false;
+      }
+      if (filterCity !== "all" && s.city !== filterCity) {
+        return false;
+      }
+      if (filterStatus !== "all" && s.status !== filterStatus) return false;
+      if (
+        search &&
+        !`${s.title} ${s.hostName} ${s.surah} ${s.favoriteReciter}`.includes(
+          search,
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    filterRecitationType,
+    filterNationality,
+    filterProvince,
+    filterCity,
+    filterStatus,
+    filterReciter,
+    search,
+    allSessions,
+    user,
+  ]);
 
-  const featuredSession = allSessions[0];
-
-  const handleJoinClick = (session: SessionDetail) => {
-    if (!user) {
-      toast({
-        title: "ورود به حساب لازم است",
-        description: "برای ورود به محفل و تلاوت زنده لطفاً ابتدا وارد شوید.",
-      });
-      setView("auth");
-      return;
-    }
-    if (session.passwordProtected) {
-      setSelectedSession(session);
-      setPassword("");
-      setPasswordError("");
-      return;
-    }
-    executeJoin(session);
+  const statusLabels: Record<string, string> = {
+    live: "در حال برگزاری",
+    open: "باز",
+    private: "خصوصی",
   };
 
-  const executeJoin = async (session: SessionDetail, pass?: string) => {
+  const advancedCount = [filterNationality, filterReciter, filterProvince, filterCity].filter(
+    (v) => v !== "all",
+  ).length;
+
+  const activeChips = [
+    search && { key: "search", label: "جستجو", value: search, clear: () => setSearch("") },
+    filterRecitationType !== "all" && {
+      key: "type", label: "تلاوت", value: filterRecitationType,
+      clear: () => setFilterRecitationType("all"),
+    },
+    filterNationality !== "all" && {
+      key: "nat", label: "ملیت",
+      value: filterNationality === "iranian" ? "ایرانی" : "غیرایرانی",
+      clear: () => setFilterNationality("all"),
+    },
+    filterStatus !== "all" && {
+      key: "status", label: "وضعیت", value: statusLabels[filterStatus] ?? filterStatus,
+      clear: () => setFilterStatus("all"),
+    },
+    filterProvince !== "all" && {
+      key: "prov", label: "استان", value: filterProvince,
+      clear: () => { setFilterProvince("all"); setFilterCity("all"); },
+    },
+    filterCity !== "all" && {
+      key: "city", label: "شهر", value: filterCity, clear: () => setFilterCity("all"),
+    },
+    filterReciter !== "all" && {
+      key: "reciter", label: "قاری", value: filterReciter, clear: () => setFilterReciter("all"),
+    },
+  ].filter(Boolean) as { key: string; label: string; value: string; clear: () => void }[];
+
+  function resetFilters() {
+    setSearch("");
+    setFilterRecitationType("all");
+    setFilterNationality("all");
+    setFilterProvince("all");
+    setFilterCity("all");
+    setFilterStatus("all");
+    setFilterReciter("all");
+  }
+
+  async function handleJoin(s: SessionDetail) {
+    // Check gender restriction (client-side pre-check; server also enforces)
+    if (s.genderRestriction && s.genderRestriction !== "all") {
+      const userGender = user?.gender;
+      if (userGender && s.genderRestriction !== userGender) {
+        toast({
+          title: "دسترسی محدود",
+          description:
+            s.genderRestriction === "male"
+              ? "این محفل فقط برای آقایان است."
+              : "این محفل فقط برای بانوان است.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    if (s.passwordProtected && !password) {
+      setPasswordError("این محفل خصوصی است. رمز را وارد کنید.");
+      return;
+    }
+
     setJoining(true);
     try {
-      const res = await fetch(`/api/sessions/${session.id}/join`, {
+      // Call the server's join endpoint so the participant is recorded
+      // in the DB — other users will then see the updated attendee count.
+      const res = await fetch(`/api/sessions/${s.id}/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: pass }),
+        body: JSON.stringify({ password }),
       });
       const data = await res.json();
       if (!data.ok) {
-        setPasswordError(data.error || "رمز عبور نادرست است");
-        setJoining(false);
+        setPasswordError(data.error || "خطا در پیوستن به محفل");
+        toast({
+          title: "خطا در پیوستن",
+          description: data.error || "لطفاً دوباره تلاش کنید",
+          variant: "destructive",
+        });
         return;
       }
-      setActiveSession({
-        ...session,
-        jitsiRoom: data.jitsiRoom || session.jitsiRoom,
+      // Use the server-confirmed jitsiRoom (more authoritative than the list snapshot)
+      const joinedSession: SessionDetail = {
+        ...s,
+        jitsiRoom: data.jitsiRoom ?? s.jitsiRoom,
+        genderRestriction: data.genderRestriction ?? s.genderRestriction,
+      };
+      setPasswordError("");
+      setPassword("");
+      setSelected(null);
+      setActiveSession(joinedSession);
+      setView("session-room");
+      toast({
+        title: data.alreadyJoined ? "به محفل بازگشتید" : "پیوستید! 🎉",
+        description: `به محفل «${s.title}» پیوستید.`,
       });
-      setSelectedSession(null);
-      setView("session-room");
-    } catch {
-      setActiveSession(session);
-      setSelectedSession(null);
-      setView("session-room");
+    } catch (err) {
+      console.error("Join session error:", err);
+      toast({
+        title: "خطا در ارتباط با سرور",
+        description: "لطفاً دوباره تلاش کنید",
+        variant: "destructive",
+      });
     } finally {
       setJoining(false);
     }
-  };
+  }
+
+  async function handleEndSession(s: SessionDetail) {
+    if (!user) return;
+    if (s.hostId !== user.id) {
+      toast({
+        title: "دسترسی محدود",
+        description: "فقط میزبان محفل می‌تواند آن را پایان دهد.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const confirm = window.confirm(
+      `آیا از پایان دادن محفل «${s.title}» مطمئن هستید؟ این کار قابل بازگشت نیست.`,
+    );
+    if (!confirm) return;
+
+    setEndingId(s.id);
+    try {
+      const res = await fetch(`/api/sessions/${s.id}/end`, { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || "خطا در پایان دادن محفل");
+      }
+      // Remove the ended session from the local list immediately
+      setApiSessions((prev) => prev.filter((x) => x.id !== s.id));
+      toast({
+        title: "محفل پایان یافت ✓",
+        description: `محفل «${s.title}» با موفقیت بسته شد.`,
+      });
+    } catch (err: any) {
+      console.error("End session error:", err);
+      toast({
+        title: "خطا در پایان دادن",
+        description: err.message || "لطفاً دوباره تلاش کنید",
+        variant: "destructive",
+      });
+    } finally {
+      setEndingId(null);
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {/* Title & Filter Bar */}
-      <section className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-headline text-2xl lg:text-3xl font-bold text-light-on-surface dark:text-dark-on-surface">
-              محافل زنده تلاوت
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-turquoise-soft dark:bg-emerald-950 text-light-primary dark:text-dark-primary text-xs font-bold leading-none tabular-nums border border-turquoise-glow/30">
-              <span className="w-2 h-2 rounded-full bg-turquoise-glow animate-pulse" />
-              {filtered.length} محفل فعال
-            </span>
-          </div>
-          <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            به محفلی که در حال تلاوت است بپیوندید و با قاریان هم‌نوا شوید
-          </p>
+    <div className="min-h-[calc(100vh-4rem)] bg-noor-hero">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {/* Back button */}
+        <div className="mb-4">
+          <BackButtons />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterType("all")}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-              filterType === "all"
-                ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs"
-                : "bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/50 text-light-on-surface dark:text-dark-on-surface hover:border-turquoise-glow"
-            }`}
-          >
-            همه محافل
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType("ترتیل")}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-              filterType === "ترتیل"
-                ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs"
-                : "bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/50 text-light-on-surface dark:text-dark-on-surface hover:border-turquoise-glow"
-            }`}
-          >
-            ترتیل
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType("تحقیق")}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-              filterType === "تحقیق"
-                ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs"
-                : "bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/50 text-light-on-surface dark:text-dark-on-surface hover:border-turquoise-glow"
-            }`}
-          >
-            تحقیق
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType("حفظ")}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-              filterType === "حفظ"
-                ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs"
-                : "bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/50 text-light-on-surface dark:text-dark-on-surface hover:border-turquoise-glow"
-            }`}
-          >
-            حلقه حفظ
-          </button>
+        {/* AD: Leaderboard — بالای صفحه محافل */}
+        <AdBanner slot="sessions-top" size="leaderboard" className="mb-4" />
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!user) setView("auth");
-              else setView("create-session");
-            }}
-            className="inline-flex items-center gap-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-4 py-1.5 text-xs font-bold hover:bg-light-primary-container transition-colors shadow-xs"
-          >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>تشکیل محفل جدید</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Featured Live Hero Stage */}
-      {featuredSession && (
-        <section
-          aria-label="محفل ویژه در حال پخش"
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-light-primary via-light-primary-container to-turquoise-glow dark:from-emerald-950 dark:via-emerald-900 dark:to-emerald-950 text-light-on-primary p-6 lg:p-8 flex flex-col md:flex-row items-stretch gap-6 shadow-xl"
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
         >
-          <div className="pointer-events-none absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-turquoise-soft/15 blur-3xl" aria-hidden="true" />
-          
-          <div className="relative w-full md:w-64 h-48 md:h-auto shrink-0 rounded-2xl bg-white/10 dark:bg-black/20 border border-white/20 p-4 flex flex-col items-center justify-center text-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold flex items-center gap-1.5 leading-none shadow-xs">
-              <span className="material-symbols-outlined text-[14px]">podcasts</span>
-              پخش زنده
-            </span>
-            <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center shadow-inner mt-2">
-              <span className="material-symbols-outlined text-[32px] text-white">menu_book</span>
-            </div>
-            <span className="text-sm font-bold text-white mt-1">سوره {featuredSession.surah}</span>
-            <span className="text-[11px] text-white/80">{featuredSession.recitationType} · مقام بیات</span>
-          </div>
-
-          <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-between gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold">
-                محفل ویژه تلاوت
-              </span>
-              <div className="flex items-center gap-2 text-white/90 text-xs">
-                <span className="w-2 h-2 rounded-full bg-turquoise-soft animate-ping" />
-                <span className="tabular-nums">+{featuredSession.participants} قاری حاضر</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <h2 className="font-headline text-xl lg:text-2xl font-bold text-white">
-                {featuredSession.title}
-              </h2>
-              <p className="text-xs lg:text-sm text-white/85">
-                میزبان: {featuredSession.host} · سبک تقلیدی: {featuredSession.favoriteReciter}
-              </p>
-            </div>
-
-            {/* Audio Waveform & Join CTA */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/20">
-              <div className="flex items-center gap-2 text-xs text-white/90">
-                <span className="material-symbols-outlined text-[16px]">graphic_eq</span>
-                <span>تلاوت همگام با مصحف هوشمند</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleJoinClick(featuredSession)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-light-primary text-xs font-bold hover:bg-turquoise-soft transition-colors shadow-lg"
-              >
-                <span>ورود به محفل زنده</span>
-                <span className="material-symbols-outlined text-[16px]">north_west</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Grid of Live Sessions */}
-      <section aria-label="فهرست محافل زنده" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((s) => (
-          <article
-            key={s.id}
-            className="rounded-3xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 border border-turquoise-glow/20 dark:border-dark-outline-variant/40 overflow-hidden flex flex-col justify-between shadow-xs hover:border-light-primary hover:shadow-md transition-all duration-200"
-          >
-            {/* Top Surah Banner */}
-            <div className="bg-gradient-to-r from-turquoise-mist via-light-surface-container-low to-turquoise-soft/50 dark:from-dark-surface-container-high dark:via-dark-surface-container-high dark:to-dark-surface p-4 flex items-center justify-between border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">menu_book</span>
-                </span>
-                <div className="flex flex-col">
-                  <span className="font-quran text-base font-bold text-light-primary dark:text-dark-primary leading-tight">
-                    سوره {s.surah}
-                  </span>
-                  <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {s.recitationType} · ظرفیت {s.capacity} نفر
-                  </span>
-                </div>
-              </div>
-
-              {s.passwordProtected && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/40 text-[10px] font-bold text-light-on-surface-variant">
-                  <span className="material-symbols-outlined text-[12px]">lock</span>
-                  خصوصی
+          <div>
+            <div className="flex items-center gap-2">
+              <NoorBadge variant="coral" icon={<Radio className="h-3 w-3" />}>
+                {allSessions.filter((s) => s.status === "live").length} محفل زنده
+              </NoorBadge>
+              {refreshing && (
+                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  به‌روزرسانی...
                 </span>
               )}
             </div>
-
-            {/* Content Area */}
-            <div className="p-4 flex flex-col gap-3.5 flex-1 justify-between">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-light-primary/10 flex items-center justify-center shrink-0 ring-2 ring-turquoise-glow/30">
-                    <span className="material-symbols-outlined text-[20px] text-light-primary">
-                      person
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-                      {s.title}
-                    </h3>
-                    <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                      میزبان: {s.host}
-                    </p>
-                  </div>
-                </div>
-
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-turquoise-soft dark:bg-emerald-950 text-light-primary dark:text-dark-primary text-xs font-bold leading-none shrink-0 border border-turquoise-glow/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-turquoise-glow" />
-                  زنده
-                </span>
-              </div>
-
-              {/* 3-Column Info Strip */}
-              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-turquoise-mist/60 dark:bg-dark-surface-container-high/60 border border-turquoise-glow/20 dark:border-dark-outline-variant/30 p-2.5 text-center">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    حاضرین
-                  </span>
-                  <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {s.participants} از {s.capacity}
-                  </span>
-                </div>
-                <div className="flex flex-col border-x border-turquoise-glow/20 dark:border-dark-outline-variant/30">
-                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    سبک تلاوت
-                  </span>
-                  <span className="text-xs font-bold text-light-primary dark:text-dark-primary truncate px-1">
-                    {s.recitationType}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    قاری الگو
-                  </span>
-                  <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate px-1">
-                    {s.favoriteReciter || "آزاد"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Bottom Join Strip */}
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/30 dark:border-dark-outline-variant/30">
-                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  تصویر و صدای زنده جیتسی
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleJoinClick(s)}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold hover:bg-light-primary-container transition-colors shadow-xs"
-                >
-                  <span>ورود به محفل</span>
-                  <span className="material-symbols-outlined text-[14px]">north_west</span>
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </section>
-
-      {/* Password Modal for Protected Sessions */}
-      {selectedSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl bg-light-surface dark:bg-dark-surface p-6 border border-light-outline-variant dark:border-dark-outline-variant shadow-2xl flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-light-outline-variant/30 pb-3">
-              <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                رمز عبور محفل
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedSession(null)}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              محفل «{selectedSession.title}» خصوصی است. لطفاً رمز عبور را وارد کنید:
+            <h1 className="mt-3 text-3xl font-extrabold text-noor-navy dark:text-white">
+              انتخاب محفل تلاوت
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              محفلی که با سلیقه شما هماهنگ است انتخاب کنید یا خودتان محفل جدیدی بسازید. محافلی که
+              میزبانی آن‌ها با شماست با نشان <span className="font-bold text-noor-yellow">★ میزبان شما</span> مشخص شده — با دکمه «پایان محفل» می‌توانید آن‌ها را ببندید.
+              فهرست هر ۸ ثانیه به‌روزرسانی می‌شود.
             </p>
+          </div>
+          <NoorButton
+            variant="yellow"
+            size="lg"
+            onClick={() => setView("create-session")}
+            leftIcon={<Plus className="h-5 w-5" />}
+          >
+            تشکیل محفل جدید
+          </NoorButton>
+        </motion.div>
 
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="رمز عبور..."
-              className="w-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant px-3 py-2 text-sm text-center"
-              dir="ltr"
-            />
-
-            {passwordError && (
-              <p className="text-xs text-light-error font-medium text-center">{passwordError}</p>
-            )}
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => executeJoin(selectedSession, password)}
-                disabled={joining || !password}
-                className="flex-1 py-2 rounded-xl bg-light-primary text-light-on-primary text-xs font-bold disabled:opacity-50"
-              >
-                {joining ? "در حال ورود..." : "پیوستن به محفل"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSession(null)}
-                className="px-4 py-2 rounded-xl bg-light-surface-container-low text-xs font-bold text-light-on-surface"
-              >
-                انصراف
-              </button>
+        {/* Filters — نوار فیلتر منسجم */}
+        <NoorCard className="mb-6 noor-card-sky">
+          <div className="grid gap-3 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <FilterSearch
+                value={search}
+                onChange={setSearch}
+                placeholder="جستجوی عنوان، قاری، سوره…"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <FilterField label="نوع تلاوت" icon={<Mic className="h-3 w-3" />}>
+                <Select
+                  value={filterRecitationType}
+                  onValueChange={(v) =>
+                    setFilterRecitationType(v as RecitationType | "all")
+                  }
+                >
+                  <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">همه انواع</SelectItem>
+                    <SelectItem value="تحقیق">تحقیق</SelectItem>
+                    <SelectItem value="ترتیل">ترتیل</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FilterField>
+            </div>
+            <div className="md:col-span-2">
+              <FilterField label="وضعیت" icon={<Filter className="h-3 w-3" />}>
+                <Select
+                  value={filterStatus}
+                  onValueChange={(v) => setFilterStatus(v as typeof filterStatus)}
+                >
+                  <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">همه</SelectItem>
+                    <SelectItem value="live">در حال برگزاری</SelectItem>
+                    <SelectItem value="open">باز</SelectItem>
+                    <SelectItem value="private">خصوصی</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FilterField>
+            </div>
+            <div className="flex items-end justify-end md:col-span-2">
+              <FilterAdvancedToggle
+                open={showAdvanced}
+                count={[filterNationality, filterReciter, filterProvince, filterCity].filter((v) => v !== "all").length}
+                onClick={() => setShowAdvanced(!showAdvanced)}
+              />
             </div>
           </div>
+
+          {showAdvanced && (
+            <div className="mt-3 grid gap-3 border-t border-noor-navy/10 pt-3 dark:border-white/10 md:grid-cols-12">
+              <div className="md:col-span-3">
+                <FilterField label="ملیت قاری" icon={<Globe2 className="h-3 w-3" />}>
+                  <Select
+                    value={filterNationality}
+                    onValueChange={(v) =>
+                      setFilterNationality(v as ReciterNationality | "all")
+                    }
+                  >
+                    <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">همه</SelectItem>
+                      <SelectItem value="iranian">ایرانی</SelectItem>
+                      <SelectItem value="foreign">غیرایرانی</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+              </div>
+              <div className="md:col-span-3">
+                <FilterField label="قاری مورد اقتدا" icon={<Mic className="h-3 w-3" />}>
+                  <Select
+                    value={filterReciter}
+                    onValueChange={(v) => setFilterReciter(v)}
+                    disabled={availableFilterReciters.length === 0 && allReciterNames.length === 0}
+                  >
+                    <SelectTrigger className="h-10 rounded-xl">
+                      <SelectValue placeholder="همه قاریان" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      <SelectItem value="all">همه قاریان</SelectItem>
+                      {(availableFilterReciters.length > 0
+                        ? availableFilterReciters
+                        : allReciterNames
+                      ).map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {r}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+              </div>
+              <div className="md:col-span-3">
+                <FilterField label="استان" icon={<span aria-hidden="true">📍</span>}>
+                  <Select value={filterProvince} onValueChange={(v) => setFilterProvince(v)}>
+                    <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      <SelectItem value="all">همه استان‌ها</SelectItem>
+                      {IRAN_PROVINCES.map((p) => (
+                        <SelectItem key={p.name} value={p.name}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+              </div>
+              <div className="md:col-span-3">
+                <FilterField label="شهر" icon={<span aria-hidden="true">📍</span>}>
+                  <Select
+                    value={filterCity}
+                    onValueChange={(v) => setFilterCity(v)}
+                    disabled={filterProvince === "all"}
+                  >
+                    <SelectTrigger className="h-10 rounded-xl">
+                      <SelectValue
+                        placeholder={
+                          filterProvince === "all"
+                            ? "ابتدا استان را انتخاب کنید"
+                            : "همه شهرها"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      <SelectItem value="all">همه شهرها</SelectItem>
+                      {availableFilterCities.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+              </div>
+            </div>
+          )}
+
+          {activeChips.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-noor-navy/10 pt-3 dark:border-white/10">
+              {activeChips.map((c) => (
+                <FilterChip key={c.key} label={c.label} value={c.value} onClear={c.clear} />
+              ))}
+              <FilterResetButton onClick={resetFilters} />
+            </div>
+          )}
+        </NoorCard>
+
+                {/* Grid */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence mode="popLayout">
+            {filtered.map((s, i) => (
+              <motion.div
+                key={s.id}
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <SessionCardItem
+                  session={s}
+                  onJoin={() => {
+                    setSelected(s);
+                    setPassword("");
+                    setPasswordError("");
+                  }}
+                  onEnd={() => handleEndSession(s)}
+                  ending={endingId === s.id}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
-      )}
+
+        {filtered.length === 0 && (
+          <NoorCard className="mt-6 text-center">
+            <div className="py-8">
+              <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full bg-noor-sky/20 text-3xl">
+                🔍
+              </div>
+              <h3 className="text-lg font-bold">محفلی پیدا نشد</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                فیلترها را تغییر دهید یا خودتان یک محفل جدید بسازید.
+              </p>
+              <NoorButton
+                variant="yellow"
+                size="lg"
+                className="mt-4"
+                onClick={() => setView("create-session")}
+                leftIcon={<Plus className="h-5 w-5" />}
+              >
+                تشکیل محفل جدید
+              </NoorButton>
+            </div>
+          </NoorCard>
+        )}
+
+        {/* AD: Medium Rectangle — قبل از نوار کاربران آنلاین */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="mt-8"
+        >
+          <AdBanner slot="sessions-mid" size="rectangle" />
+        </motion.div>
+
+        {/* Online users marquee — vertical, infinite scroll */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mt-8"
+        >
+          <OnlineUsersMarquee variant="full" duration={15} maxHeight="h-[460px]" />
+        </motion.div>
+      </div>
+
+      {/* Join dialog */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 grid place-items-center bg-noor-navy/50 p-4 backdrop-blur-sm"
+            onClick={() => setSelected(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 30 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 30 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md"
+            >
+              <NoorCard className="noor-card-yellow">
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div>
+                    <NoorBadge
+                      variant={
+                        selected.status === "live"
+                          ? "coral"
+                          : selected.status === "open"
+                            ? "green"
+                            : "navy"
+                      }
+                    >
+                      {selected.status === "live"
+                        ? "زنده"
+                        : selected.status === "open"
+                          ? "باز"
+                          : "خصوصی"}
+                    </NoorBadge>
+                    <h3 className="mt-2 text-xl font-bold">
+                      {selected.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {selected.hostName} • {selected.recitationType}
+                    </p>
+                  </div>
+                  <NoorAvatar
+                    name={selected.hostName}
+                    color={selected.hostAvatarColor}
+                    size="md"
+                  />
+                </div>
+
+                <div className="mb-4 space-y-2 rounded-xl bg-muted/40 p-3 text-sm">
+                  <Row label="نوع تلاوت" value={selected.recitationType} />
+                  <Row
+                    label="ملیت قاری"
+                    value={
+                      selected.reciterNationality === "iranian"
+                        ? "ایرانی"
+                        : "غیرایرانی"
+                    }
+                  />
+                  <Row label="قاری اقتدا" value={selected.favoriteReciter} />
+                  <Row label="سوره" value={selected.surah} />
+                  <Row
+                    label="حاضرین"
+                    value={`${selected.attendees} / ${selected.capacity}`}
+                  />
+                  <Row label="شروع" value={timeAgoFa(selected.startedAt)} />
+                </div>
+
+                {selected.description && (
+                  <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                    {selected.description}
+                  </p>
+                )}
+
+                {selected.passwordProtected && (
+                  <div className="mb-4">
+                    <label className="mb-1 flex items-center gap-1 text-sm font-bold">
+                      <Lock className="h-4 w-4" /> رمز محفل
+                    </label>
+                    <input
+                      type="password"
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setPasswordError("");
+                      }}
+                      placeholder="رمز را وارد کنید"
+                      className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:border-noor-sky focus:outline-none"
+                    />
+                    {passwordError && (
+                      <p className="mt-1 text-xs font-medium text-noor-coral">
+                        {passwordError}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <NoorButton
+                    variant="ghost"
+                    size="lg"
+                    className="flex-1"
+                    onClick={() => setSelected(null)}
+                    disabled={joining}
+                  >
+                    انصراف
+                  </NoorButton>
+                  <NoorButton
+                    variant="green"
+                    size="lg"
+                    className="flex-1"
+                    onClick={() => handleJoin(selected)}
+                    disabled={joining}
+                    leftIcon={joining ? <Loader2 className="h-5 w-5 animate-spin" /> : undefined}
+                    rightIcon={!joining ? <ArrowLeft className="h-5 w-5" /> : undefined}
+                  >
+                    {joining ? "در حال پیوستن..." : "پیوستن"}
+                  </NoorButton>
+                </div>
+              </NoorCard>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function MapPinIcon() {
+  return <span className="text-base">📍</span>;
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-bold">{value}</span>
+    </div>
+  );
+}
+
+function SessionCardItem({
+  session,
+  onJoin,
+  onEnd,
+  ending,
+}: {
+  session: SessionDetail;
+  onJoin: () => void;
+  onEnd?: () => void;
+  ending?: boolean;
+}) {
+  const user = useNoorStore((s) => s.user);
+  const isHost = !!user && session.hostId === user.id;
+  const statusConfig = {
+    live: {
+      label: "در حال تلاوت",
+      badge: "coral" as const,
+      dot: "bg-noor-coral",
+      card: "noor-card-coral",
+    },
+    open: {
+      label: "باز",
+      badge: "green" as const,
+      dot: "bg-noor-green",
+      card: "noor-card-green",
+    },
+    private: {
+      label: "خصوصی",
+      badge: "navy" as const,
+      dot: "bg-noor-navy",
+      card: "noor-card-sky",
+    },
+  };
+  const cfg = statusConfig[session.status];
+  const isFull = session.attendees >= session.capacity;
+
+  return (
+    <NoorCard interactive className={`flex h-full flex-col ${cfg.card}`}>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="flex-1">
+          <div className="mb-1 flex items-center gap-2">
+            <span
+              className={`flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold`}
+            >
+              <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
+              {cfg.label}
+            </span>
+            {session.passwordProtected && (
+              <Lock className="h-3 w-3 text-muted-foreground" />
+            )}
+            {isHost && (
+              <span className="flex items-center gap-1 rounded-full bg-noor-yellow/30 px-2 py-0.5 text-[10px] font-bold text-noor-navy dark:text-yellow-200">
+                ★ میزبان شما
+              </span>
+            )}
+          </div>
+          <h3 className="text-base font-bold leading-tight text-noor-navy dark:text-white">
+            {session.title}
+          </h3>
+        </div>
+        <NoorAvatar
+          name={session.hostName}
+          color={session.hostAvatarColor}
+          size="sm"
+        />
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <NoorBadge variant="sky" icon={<Mic className="h-3 w-3" />}>
+          {session.recitationType}
+        </NoorBadge>
+        <NoorBadge variant="muted">
+          {session.reciterNationality === "iranian" ? "ایرانی" : "غیرایرانی"}
+        </NoorBadge>
+        <NoorBadge variant="muted">{session.surah}</NoorBadge>
+        {session.genderRestriction === "male" && (
+          <NoorBadge variant="sky" icon={<Users className="h-3 w-3" />}>
+            فقط آقایان
+          </NoorBadge>
+        )}
+        {session.genderRestriction === "female" && (
+          <NoorBadge variant="coral" icon={<Users className="h-3 w-3" />}>
+            فقط بانوان
+          </NoorBadge>
+        )}
+      </div>
+
+      <p className="mb-3 line-clamp-2 flex-1 text-xs text-muted-foreground">
+        {session.description ?? `محفل ${session.recitationType} با ${session.hostName}`}
+      </p>
+
+      <div className="mb-2 text-xs text-muted-foreground">
+        <span className="font-bold">اقتدا:</span> {session.favoriteReciter}
+      </div>
+
+      <div className="mb-3 flex items-center justify-between text-xs">
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Users className="h-3.5 w-3.5" />
+          {session.attendees}/{session.capacity}
+        </span>
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Clock className="h-3.5 w-3.5" />
+          {timeAgoFa(session.startedAt)}
+        </span>
+      </div>
+
+      <div className="mb-3">
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <motion.div
+            className="h-full rounded-full"
+            style={{
+              background:
+                cfg.dot === "bg-noor-coral"
+                  ? "#FF7F7F"
+                  : cfg.dot === "bg-noor-green"
+                    ? "#7CFC00"
+                    : "#191970",
+            }}
+            initial={{ width: 0 }}
+            animate={{ width: `${(session.attendees / session.capacity) * 100}%` }}
+            transition={{ duration: 0.6 }}
+          />
+        </div>
+      </div>
+
+      <div className={isHost ? "mb-3 flex gap-2" : "hidden"}>
+        {isHost && onEnd && (
+          <button
+            onClick={onEnd}
+            disabled={ending}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-noor-coral/20 px-3 py-2 text-xs font-bold text-noor-coral transition hover:bg-noor-coral/30 disabled:opacity-50"
+            title="پایان دادن محفل — فقط میزبان"
+          >
+            {ending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Power className="h-3.5 w-3.5" />}
+            پایان محفل
+          </button>
+        )}
+      </div>
+
+      <NoorButton
+        variant={isFull ? "ghost" : session.status === "live" ? "coral" : "green"}
+        size="md"
+        className="w-full"
+        onClick={onJoin}
+        disabled={isFull || Boolean(session.genderRestriction !== "all" && user?.gender && session.genderRestriction !== user.gender)}
+        rightIcon={<ArrowLeft className="h-4 w-4" />}
+      >
+        {isFull
+          ? "ظرفیت تکمیل است"
+          : isHost
+            ? "ورود به محفل"
+            : session.genderRestriction !== "all" && user?.gender && session.genderRestriction !== user.gender
+              ? session.genderRestriction === "male" ? "فقط آقایان" : "فقط بانوان"
+              : "پیوستن"}
+      </NoorButton>
+    </NoorCard>
   );
 }

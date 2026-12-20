@@ -5,16 +5,24 @@
 // ============================================================
 
 import { useEffect, useState } from "react";
+import {
+  Landmark,
+  Loader2,
+  ArrowRight,
+  Wallet,
+  TrendingUp,
+  Banknote,
+  Save,
+  Receipt,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNoorStore } from "@/store/noor-store";
+import { NoorCard } from "../noor-card";
+import { NoorButton } from "../noor-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  MIN_SETTLEMENT_AMOUNT,
-  CREDIT_VALUE_TOMAN,
-  PLATFORM_FEE_PERCENT,
-} from "@/lib/payment/credit-plans";
+import { MIN_SETTLEMENT_AMOUNT, CREDIT_VALUE_TOMAN, PLATFORM_FEE_PERCENT } from "@/lib/payment/credit-plans";
 
 interface BankInfo {
   iban: string;
@@ -41,27 +49,17 @@ interface Settlement {
   createdAt: number;
 }
 
-const statusLabels: Record<string, { label: string; badgeClass: string }> = {
-  pending: {
-    label: "در انتظار بررسی",
-    badgeClass: "bg-light-secondary-container/40 text-accent border-accent/30",
-  },
-  approved: {
-    label: "تأییدشده",
-    badgeClass: "bg-turquoise-soft text-light-primary border-turquoise-glow/30",
-  },
-  paid: {
-    label: "پرداخت‌شده",
-    badgeClass: "bg-light-primary text-light-on-primary border-light-primary",
-  },
-  rejected: {
-    label: "ردشده",
-    badgeClass: "bg-light-error-container/60 text-light-error border-light-error/30",
-  },
+const statusLabels: Record<string, { label: string; cls: string }> = {
+  pending: { label: "در انتظار بررسی", cls: "text-noor-yellow" },
+  approved: { label: "تأییدشده", cls: "text-noor-sky" },
+  paid: { label: "پرداخت‌شده", cls: "text-noor-green" },
+  rejected: { label: "ردشده", cls: "text-noor-coral" },
 };
 
 export function BankInfoView() {
+  const user = useNoorStore((s) => s.user);
   const setView = useNoorStore((s) => s.setView);
+  const updateUser = useNoorStore((s) => s.updateUser);
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -95,24 +93,21 @@ export function BankInfoView() {
           setBank(d.bankInfo);
           setStats(d.stats);
         }
-        fetch("/api/masters/price", { cache: "no-store" })
-          .then((r) => r.json())
-          .then((p) => {
-            if (p.ok) {
-              setPriceCap(p.cap ?? 5);
-              setRankLabel(p.rankLabel ?? "قاری تأییدشده");
-            }
-          })
-          .catch(() => {});
+    fetch("/api/masters/price", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok) {
+          setPriceCap(d.cap ?? 5);
+          setRankLabel(d.rankLabel ?? "قاری تأییدشده");
+        }
+      })
+      .catch(() => {});
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-
     fetch("/api/settlement/request", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setSettlements(d.settlements ?? []);
-      })
+      .then((d) => { if (d.ok) setSettlements(d.settlements ?? []); })
       .catch(() => {});
   }
 
@@ -128,10 +123,10 @@ export function BankInfoView() {
       if (!d.ok) throw new Error(d.error);
       toast({ title: "اطلاعات بانکی ذخیره شد ✅" });
       load();
-    } catch (e: unknown) {
+    } catch (e: any) {
       toast({
         title: "خطا در ذخیره",
-        description: e instanceof Error ? e.message : "لطفاً دوباره تلاش کنید",
+        description: e.message ?? "لطفاً دوباره تلاش کنید",
         variant: "destructive",
       });
     } finally {
@@ -160,10 +155,10 @@ export function BankInfoView() {
       });
       setSettleAmount("");
       load();
-    } catch (e: unknown) {
+    } catch (e: any) {
       toast({
         title: "درخواست ناموفق",
-        description: e instanceof Error ? e.message : "لطفاً دوباره تلاش کنید",
+        description: e.message ?? "لطفاً دوباره تلاش کنید",
         variant: "destructive",
       });
     } finally {
@@ -194,10 +189,10 @@ export function BankInfoView() {
         title: "قیمت جلسه ثبت شد ✅",
         description: `هر جلسه خصوصی شما از این لحظه ${price.toLocaleString("fa-IR")} امتیاز است.`,
       });
-    } catch (e: unknown) {
+    } catch (e: any) {
       toast({
         title: "خطا در ثبت قیمت",
-        description: e instanceof Error ? e.message : "لطفاً دوباره تلاش کنید",
+        description: e.message ?? "لطفاً دوباره تلاش کنید",
         variant: "destructive",
       });
     } finally {
@@ -208,155 +203,126 @@ export function BankInfoView() {
   if (loading) {
     return (
       <div className="grid place-items-center py-24">
-        <span className="material-symbols-outlined text-[32px] animate-spin text-light-primary dark:text-dark-primary">
-          progress_activity
-        </span>
+        <Loader2 className="h-8 w-8 animate-spin text-noor-yellow" />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 pb-8" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setView("dashboard")}
-          className="w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/40 flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-turquoise-soft transition-colors"
-          aria-label="بازگشت به داشبورد"
-        >
-          <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
-        </button>
+    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <button
+        onClick={() => setView("dashboard")}
+        className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+      >
+        <ArrowRight className="h-4 w-4" />
+        بازگشت به داشبورد
+      </button>
+
+      <div className="mb-6 flex items-center gap-3">
+        <div className="grid h-14 w-14 place-items-center rounded-2xl bg-noor-green/20">
+          <Landmark className="h-8 w-8 text-noor-green" />
+        </div>
         <div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface dark:text-dark-on-surface">
-            درآمد و اطلاعات بانکی
-          </h1>
-          <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            مدیریت حساب بانکی، تعرفه جلسات خصوصی و درخواست تسویه
+          <h1 className="font-display text-2xl font-bold">درآمد و تسویه</h1>
+          <p className="text-sm text-muted-foreground">
+            اطلاعات بانکی شما برای واریز درآمد جلسات خصوصی استفاده می‌شود
           </p>
         </div>
       </div>
 
-      {/* Revenue Stats Bento Cards */}
+      {/* آمار درآمد */}
       {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 p-5 flex items-center gap-3.5 shadow-xs">
-            <div className="w-11 h-11 rounded-xl bg-turquoise-soft dark:bg-emerald-950/60 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">trending_up</span>
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <NoorCard className="p-4 text-center">
+            <TrendingUp className="mx-auto mb-1 h-5 w-5 text-noor-sky" />
+            <div className="text-[10px] text-muted-foreground">کل درآمد</div>
+            <div className="font-display text-lg font-black">
+              {stats.totalEarning.toLocaleString("fa-IR")} تومان
             </div>
-            <div>
-              <div className="text-[11px] text-light-on-surface-variant">کل درآمد</div>
-              <div className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                {stats.totalEarning.toLocaleString("fa-IR")} تومان
-              </div>
+          </NoorCard>
+          <NoorCard className="p-4 text-center">
+            <Banknote className="mx-auto mb-1 h-5 w-5 text-noor-green" />
+            <div className="text-[10px] text-muted-foreground">تسویه‌شده</div>
+            <div className="font-display text-lg font-black">
+              {stats.withdrawn.toLocaleString("fa-IR")} تومان
             </div>
-          </div>
-
-          <div className="rounded-2xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 p-5 flex items-center gap-3.5 shadow-xs">
-            <div className="w-11 h-11 rounded-xl bg-light-primary/15 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">payments</span>
+          </NoorCard>
+          <NoorCard className="border-noor-yellow/40 p-4 text-center">
+            <Wallet className="mx-auto mb-1 h-5 w-5 text-noor-yellow" />
+            <div className="text-[10px] text-muted-foreground">قابل تسویه</div>
+            <div className="font-display text-lg font-black text-noor-yellow">
+              {stats.available.toLocaleString("fa-IR")} تومان
             </div>
-            <div>
-              <div className="text-[11px] text-light-on-surface-variant">تسویه‌شده</div>
-              <div className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                {stats.withdrawn.toLocaleString("fa-IR")} تومان
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-br from-light-secondary-container/25 to-light-surface-container-lowest/95 dark:from-amber-950/35 dark:to-dark-surface-container/95 border border-accent/40 p-5 flex items-center gap-3.5 shadow-xs">
-            <div className="w-11 h-11 rounded-xl bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
-            </div>
-            <div>
-              <div className="text-[11px] text-light-on-surface-variant">قابل تسویه</div>
-              <div className="font-headline text-xl font-bold text-accent tabular-nums">
-                {stats.available.toLocaleString("fa-IR")} تومان
-              </div>
-            </div>
-          </div>
+          </NoorCard>
         </div>
       )}
 
-      {/* Bank Form Card */}
-      <div className="rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-6 flex flex-col gap-5 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary">
-            account_balance
-          </span>
-          <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-            اطلاعات بانکی واریز
-          </h2>
-        </div>
-
+      {/* فرم اطلاعات بانکی */}
+      <NoorCard className="mb-6 p-6">
+        <h2 className="mb-4 font-display text-lg font-bold">اطلاعات بانکی</h2>
         <div className="grid gap-4">
           <div>
-            <Label htmlFor="b-iban" className="text-xs font-bold">شماره شبا (IR + ۲۴ رقم) *</Label>
+            <Label htmlFor="b-iban">شماره شبا (IR + ۲۴ رقم) *</Label>
             <Input
               id="b-iban"
               value={bank.iban}
               onChange={(e) => setBank((b) => ({ ...b, iban: e.target.value.toUpperCase() }))}
               placeholder="IR.........................."
-              className="mt-1.5 text-left rounded-xl"
+              className="mt-1 text-left"
               dir="ltr"
               maxLength={26}
             />
           </div>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="b-card" className="text-xs font-bold">شماره کارت (۱۶ رقم) *</Label>
+              <Label htmlFor="b-card">شماره کارت (۱۶ رقم) *</Label>
               <Input
                 id="b-card"
                 value={bank.cardNumber}
                 onChange={(e) => setBank((b) => ({ ...b, cardNumber: e.target.value.replace(/\D/g, "") }))}
                 placeholder="................"
-                className="mt-1.5 text-left rounded-xl"
+                className="mt-1 text-left"
                 dir="ltr"
                 maxLength={16}
               />
             </div>
             <div>
-              <Label htmlFor="b-acc" className="text-xs font-bold">شماره حساب (اختیاری)</Label>
+              <Label htmlFor="b-acc">شماره حساب (اختیاری)</Label>
               <Input
                 id="b-acc"
                 value={bank.accountNumber}
                 onChange={(e) => setBank((b) => ({ ...b, accountNumber: e.target.value }))}
-                className="mt-1.5 text-left rounded-xl"
+                className="mt-1 text-left"
                 dir="ltr"
               />
             </div>
           </div>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="b-holder" className="text-xs font-bold">نام صاحب حساب *</Label>
+              <Label htmlFor="b-holder">نام صاحب حساب *</Label>
               <Input
                 id="b-holder"
                 value={bank.accountHolder}
                 onChange={(e) => setBank((b) => ({ ...b, accountHolder: e.target.value }))}
-                className="mt-1.5 rounded-xl"
+                className="mt-1"
               />
             </div>
             <div>
-              <Label htmlFor="b-bank" className="text-xs font-bold">نام بانک *</Label>
+              <Label htmlFor="b-bank">نام بانک *</Label>
               <Input
                 id="b-bank"
                 value={bank.bankName}
                 onChange={(e) => setBank((b) => ({ ...b, bankName: e.target.value }))}
                 placeholder="سامان، ملت، ملی..."
-                className="mt-1.5 rounded-xl"
+                className="mt-1"
               />
             </div>
           </div>
 
-          {/* Toggle Private Sessions */}
-          <div className="flex items-center justify-between rounded-2xl bg-light-surface-container-low/70 dark:bg-dark-surface-container-high/70 border border-light-outline-variant/25 p-4">
+          <div className="flex items-center justify-between rounded-2xl bg-muted/30 p-4">
             <div>
-              <div className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-                پذیرش جلسه خصوصی
-              </div>
-              <div className="text-xs text-light-on-surface-variant mt-0.5">
+              <div className="text-sm font-bold">پذیرش جلسه خصوصی</div>
+              <div className="text-xs text-muted-foreground">
                 {stats?.isVerified
                   ? "شما در فهرست استادان آنلاین نمایش داده می‌شوید"
                   : "فقط قاریان تأییدشده (تیک آبی) می‌توانند این گزینه را فعال کنند"}
@@ -369,20 +335,14 @@ export function BankInfoView() {
             />
           </div>
 
-          {/* Private Session Pricing for Verified Reciters */}
+          {/* قیمت هر جلسه خصوصی — فقط برای قاریان تأییدشده */}
           {stats?.isVerified && (
-            <div className="rounded-2xl bg-turquoise-mist/60 dark:bg-emerald-950/30 border border-turquoise-glow/25 p-4 flex flex-col gap-3">
-              <div>
-                <div className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-                  تعرفه هر جلسه خصوصی (امتیاز)
-                </div>
-                <div className="text-xs text-light-on-surface-variant mt-0.5">
-                  هر امتیاز {CREDIT_VALUE_TOMAN.toLocaleString("fa-IR")} تومان ارزش دارد و سهم شما{" "}
-                  {PLATFORM_FEE_PERCENT === 15 ? "۸۵٪" : `${100 - PLATFORM_FEE_PERCENT}٪`} است.
-                </div>
+            <div className="rounded-2xl bg-muted/30 p-4">
+              <div className="text-sm font-bold">قیمت هر جلسه خصوصی (امتیاز)</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                هر امتیاز {CREDIT_VALUE_TOMAN.toLocaleString("fa-IR")} تومان ارزش دارد و سهم شما از هر جلسه {PLATFORM_FEE_PERCENT === 15 ? "۸۵٪" : `${100 - PLATFORM_FEE_PERCENT}٪`} است.
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="mt-3 flex gap-2">
                 <Input
                   type="number"
                   min={1}
@@ -394,18 +354,19 @@ export function BankInfoView() {
                       privateSessionPrice: parseInt(e.target.value) || 1,
                     }))
                   }
-                  className="max-w-32 rounded-xl text-center font-bold"
+                  className="max-w-32"
                 />
-                <button
-                  type="button"
+                <NoorButton
+                  variant="yellow"
                   onClick={savePrice}
                   disabled={savingPrice}
-                  className="px-5 py-2.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold hover:brightness-105 transition-all disabled:opacity-50"
+                  leftIcon={savingPrice ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined}
                 >
-                  {savingPrice ? "در حال ثبت..." : "ثبت تعرفه"}
-                </button>
+                  {savingPrice ? "در حال ثبت..." : "ثبت قیمت"}
+                </NoorButton>
               </div>
 
+              {/* پیش‌نمایش زنده — معادل تومانی قیمت واردشده */}
               {(() => {
                 const p = Math.floor(Number(bank.privateSessionPrice));
                 const valid = Number.isFinite(p) && p >= 1 && p <= 50;
@@ -413,27 +374,19 @@ export function BankInfoView() {
                 const gross = credits * CREDIT_VALUE_TOMAN;
                 const net = gross - Math.round((gross * PLATFORM_FEE_PERCENT) / 100);
                 return (
-                  <div
-                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-6 ${
-                      valid
-                        ? "bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80"
-                        : "bg-light-error-container/50 text-light-error"
-                    }`}
-                  >
+                  <div className={`mt-3 rounded-xl px-3 py-2.5 text-xs leading-6 ${valid ? "bg-noor-yellow/10" : "bg-noor-coral/10"}`}>
                     {valid ? (
                       <>
-                        شاگرد برای هر جلسه{" "}
-                        <span className="font-bold">{gross.toLocaleString("fa-IR")} تومان</span>{" "}
-                        می‌پردازد ({credits.toLocaleString("fa-IR")} امتیاز ×{" "}
-                        {CREDIT_VALUE_TOMAN.toLocaleString("fa-IR")} تومان)
+                        شاگرد برای هر جلسه <span className="font-bold">{gross.toLocaleString("fa-IR")} تومان</span> می‌پردازد
+                        {" "}({credits.toLocaleString("fa-IR")} امتیاز × {CREDIT_VALUE_TOMAN.toLocaleString("fa-IR")} تومان)
                         <br />
-                        سهم خالص شما پس از کسر کارمزد:{" "}
-                        <span className="font-bold text-light-primary dark:text-dark-primary">
-                          {net.toLocaleString("fa-IR")} تومان
-                        </span>
+                        سهم شما پس از کسر کارمزد پلتفرم:{" "}
+                        <span className="font-bold text-noor-green">{net.toLocaleString("fa-IR")} تومان</span>
                       </>
                     ) : (
-                      <span className="font-bold">عدد بین ۱ تا ۵۰ وارد کنید</span>
+                      <span className="font-bold text-noor-coral">
+                        عدد بین ۱ تا ۵۰ وارد کنید
+                      </span>
                     )}
                   </div>
                 );
@@ -441,85 +394,68 @@ export function BankInfoView() {
             </div>
           )}
 
-          <button
-            type="button"
+          <NoorButton
+            variant="green"
             onClick={save}
             disabled={saving}
-            className="w-full py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-bold text-sm hover:bg-light-primary-container transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+            leftIcon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           >
-            <span className="material-symbols-outlined text-[18px]">
-              {saving ? "progress_activity" : "save"}
-            </span>
-            <span>{saving ? "در حال ذخیره..." : "ذخیره اطلاعات بانکی"}</span>
-          </button>
+            {saving ? "در حال ذخیره..." : "ذخیره اطلاعات"}
+          </NoorButton>
         </div>
-      </div>
+      </NoorCard>
 
-      {/* Settlement Request Card */}
-      <div className="rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 dark:border-dark-outline-variant/30 p-6 flex flex-col gap-4 shadow-sm">
-        <div>
-          <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-            درخواست تسویه حساب
-          </h2>
-          <p className="text-xs text-light-on-surface-variant mt-1">
-            حداقل مبلغ تسویه {MIN_SETTLEMENT_AMOUNT.toLocaleString("fa-IR")} تومان است. کارمزد پلتفرم ۱۵٪ و
-            سهم شما از هر جلسه ۸۵٪ است.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
+      {/* درخواست تسویه */}
+      <NoorCard className="mb-6 p-6">
+        <h2 className="mb-2 font-display text-lg font-bold">درخواست تسویه</h2>
+        <p className="mb-4 text-xs text-muted-foreground">
+          حداقل مبلغ تسویه {MIN_SETTLEMENT_AMOUNT.toLocaleString("fa-IR")} تومان است.
+          کمیسون پلتفرم ۱۵٪ و سهم شما از هر جلسه ۸۵٪ است.
+        </p>
+        <div className="flex gap-2">
           <Input
             value={settleAmount}
             onChange={(e) => setSettleAmount(e.target.value)}
             placeholder={`مبلغ (تومان) — حداقل ${MIN_SETTLEMENT_AMOUNT.toLocaleString("fa-IR")}`}
-            className="flex-1 min-w-[200px] text-left rounded-xl"
+            className="text-left"
             dir="ltr"
             inputMode="numeric"
           />
-          <button
-            type="button"
+          <NoorButton
+            variant="yellow"
             onClick={requestSettlement}
             disabled={requesting}
-            className="px-6 py-2.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs sm:text-sm font-bold hover:brightness-105 transition-all flex items-center gap-2 shrink-0 disabled:opacity-60"
+            className="shrink-0"
+            leftIcon={requesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Banknote className="h-4 w-4" />}
           >
-            <span className="material-symbols-outlined text-[18px]">payments</span>
-            <span>{requesting ? "در حال ثبت..." : "ثبت درخواست تسویه"}</span>
-          </button>
+            ثبت درخواست
+          </NoorButton>
         </div>
-      </div>
+      </NoorCard>
 
-      {/* Settlements History */}
+      {/* تاریخچه تسویه‌ها */}
       {settlements.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h2 className="font-title text-base font-bold text-light-on-surface dark:text-dark-on-surface flex items-center gap-2">
-            <span className="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">
-              receipt_long
-            </span>
+        <div>
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+            <Receipt className="h-5 w-5 text-noor-sky" />
             تاریخچه تسویه‌ها
           </h2>
-          <div className="rounded-3xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/90 border border-light-outline-variant/30 divide-y divide-light-outline-variant/20 overflow-hidden shadow-xs">
+          <NoorCard className="divide-y divide-muted/40 p-0">
             {settlements.map((s) => {
-              const meta = statusLabels[s.status] ?? {
-                label: s.status,
-                badgeClass: "bg-light-surface-container text-light-on-surface",
-              };
+              const meta = statusLabels[s.status] ?? { label: s.status, cls: "" };
               return (
-                <div key={s.id} className="flex items-center justify-between gap-4 p-4">
+                <div key={s.id} className="flex items-center justify-between p-4">
                   <div>
-                    <div className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                      {s.amount.toLocaleString("fa-IR")} تومان
-                    </div>
-                    <div className="text-[11px] text-light-on-surface-variant" dir="ltr">
+                    <div className="text-sm font-bold">{s.amount.toLocaleString("fa-IR")} تومان</div>
+                    <div className="text-[11px] text-muted-foreground" dir="ltr">
                       {new Date(s.createdAt).toLocaleString("fa-IR")} — {s.bankName}
                     </div>
                   </div>
-                  <span className={`px-3 py-1 rounded-full border text-xs font-bold ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
+                  <span className={`text-xs font-bold ${meta.cls}`}>{meta.label}</span>
                 </div>
               );
             })}
-          </div>
+          </NoorCard>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { sessionCookieOptions } from "@/lib/session-token";
 
 function generateToken(userId: string): string {
   const payload = `${userId}.${Date.now()}.${Math.random().toString(36).slice(2)}`;
@@ -167,11 +168,15 @@ export async function POST(request: NextRequest) {
       favoriteReciter: user.favoriteReciter,
       recitationSkills: user.recitationSkills ? JSON.parse(user.recitationSkills) : [],
       interests: user.interests ? JSON.parse(user.interests) : [],
+      verificationStatus: user.verificationStatus ?? "none",
+      qariRank: user.qariRank ?? null,
+      creditBalance: user.creditBalance,
       stats: {
         noorPoints: user.noorPoints,
         sessionsAttended: user.sessionsAttended,
         profileCompletion: user.profileCompletion,
         streak: user.streak,
+        lastVisit: user.lastVisit.getTime(),
         badges: badges.map((ub) => ({
           id: ub.badge.id,
           title: ub.badge.title,
@@ -187,15 +192,10 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       ok: true,
       user: fullUser,
+      token,
     });
 
-    response.cookies.set("monafaseh-token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    response.cookies.set("monafaseh-token", token, sessionCookieOptions(request));
 
     return response;
   } catch (error) {
