@@ -19,6 +19,8 @@ type SessionWithRelations = {
     avatarColor: string;
     avatarUrl?: string | null;
     gender?: string | null;
+    province?: string | null;
+    city?: string | null;
   };
   participants?: unknown[];
 };
@@ -33,6 +35,8 @@ export function formatSession(session: SessionWithRelations) {
     hostAvatarColor: session.host.avatarColor,
     hostAvatarUrl: session.host.avatarUrl ?? null,
     hostGender: session.host.gender ?? null,
+    province: session.host.province ?? null,
+    city: session.host.city ?? null,
     recitationType: session.recitationType,
     reciterNationality: session.reciterNationality,
     favoriteReciter: session.favoriteReciter,

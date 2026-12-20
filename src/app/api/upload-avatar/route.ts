@@ -5,13 +5,27 @@ import { randomUUID } from "crypto";
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 
 export async function POST(request: NextRequest) {
   try {
-    const formData = await request.formData();
-    const file = formData.get("avatar") as File | null;
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "فرمت درخواست آپلود نامعتبر است" },
+        { status: 400 },
+      );
+    }
+    const file = formData.get("avatar");
 
-    if (!file) {
+    if (!file || typeof file === "string") {
       return NextResponse.json(
         { ok: false, error: "فایلی ارسال نشده است" },
         { status: 400 },
@@ -46,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate unique filename
-    const ext = file.name.split(".").pop() || "jpg";
+    const ext = EXTENSIONS[file.type];
     const filename = `${randomUUID()}.${ext}`;
     const filepath = join(uploadDir, filename);
 

@@ -58,6 +58,8 @@ export async function GET(request: NextRequest) {
             avatarColor: true,
             avatarUrl: true,
             gender: true,
+            province: true,
+            city: true,
           },
         },
         participants: true,
@@ -159,6 +161,8 @@ export async function POST(request: NextRequest) {
         avatarColor: user.avatarColor,
         avatarUrl: user.avatarUrl,
         gender: user.gender,
+        province: user.province,
+        city: user.city,
       },
       participants: [{ id: user.id }],
     });

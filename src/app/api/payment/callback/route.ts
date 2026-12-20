@@ -83,8 +83,13 @@ export async function GET(request: NextRequest) {
   catch { console.error("[Payment] callback failed"); return page("تأیید پرداخت انجام نشد", "لطفاً برای بررسی پرداخت با پشتیبانی تماس بگیرید.", 503); }
 }
 export async function POST(request: NextRequest) {
+  let form: FormData;
   try {
-    const form = await request.formData();
+    form = await request.formData();
+  } catch {
+    return page("پرداخت تأیید نشد", "فرمت اطلاعات تراکنش نامعتبر است.", 400);
+  }
+  try {
     return await handlePaymentCallback(readCallback((key) => form.get(key)));
   } catch { console.error("[Payment] callback failed"); return page("تأیید پرداخت انجام نشد", "لطفاً برای بررسی پرداخت با پشتیبانی تماس بگیرید.", 503); }
 }

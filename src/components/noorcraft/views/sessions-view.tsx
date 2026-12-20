@@ -172,20 +172,11 @@ export function SessionsView() {
       if (filterReciter !== "all" && s.favoriteReciter !== filterReciter) {
         return false;
       }
-      if (filterProvince !== "all") {
-        // Assign pseudo province based on hostName hash for demo
-        const pseudoProvince =
-          IRAN_PROVINCES[
-            s.hostName.charCodeAt(0) % IRAN_PROVINCES.length
-          ].name;
-        if (pseudoProvince !== filterProvince) return false;
-        if (filterCity !== "all") {
-          const pseudoCity =
-            IRAN_PROVINCES.find((p) => p.name === filterProvince)?.cities[
-              s.hostName.charCodeAt(1) % 10
-            ] ?? "";
-          if (pseudoCity !== filterCity) return false;
-        }
+      if (filterProvince !== "all" && s.province !== filterProvince) {
+        return false;
+      }
+      if (filterCity !== "all" && s.city !== filterCity) {
+        return false;
       }
       if (filterStatus !== "all" && s.status !== filterStatus) return false;
       if (

@@ -158,6 +158,8 @@ export function CreateSessionView() {
         hostId: user.id,
         hostName: user.fullName,
         hostGender: user.gender,
+        province: user.province ?? null,
+        city: user.city ?? null,
         recitationType: values.recitationType as RecitationType,
         reciterNationality: "foreign" as ReciterNationality,
         favoriteReciter: values.favoriteReciter,

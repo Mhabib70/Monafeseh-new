@@ -26,6 +26,8 @@ export async function GET(
             avatarColor: true,
             avatarUrl: true,
             gender: true,
+            province: true,
+            city: true,
           },
         },
         participants: true,
