@@ -29,6 +29,10 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Generate Prisma client
         run: npx prisma generate
+      - name: Test payment callbacks
+        run: node --test scripts/test-payment.cjs
+      - name: Test request security
+        run: node --test scripts/test-request-security.cjs
       - name: Lint
         run: npm run lint
       - name: Typecheck
