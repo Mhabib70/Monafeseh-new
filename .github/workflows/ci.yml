@@ -33,6 +33,10 @@ jobs:
         run: node --test scripts/test-payment.cjs
       - name: Test request security
         run: node --test scripts/test-request-security.cjs
+      - name: Test production configuration
+        run: node --test scripts/test-production-config.cjs
+      - name: Test integrations with mocks
+        run: node --test scripts/test-integrations.cjs
       - name: Lint
         run: npm run lint
       - name: Typecheck
